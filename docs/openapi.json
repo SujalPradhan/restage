@@ -2110,6 +2110,10 @@
           },
           "locale": {
             "type": "string"
+          },
+          "focus": {
+            "type": "string",
+            "description": "Label or id of the group open on screen, such as \"Product 2\". A field named without saying which one means the one in this group."
           }
         },
         "required": [
@@ -2131,6 +2135,34 @@
           },
           "brand": {
             "type": "string"
+          },
+          "action": {
+            "type": "string",
+            "enum": [
+              "undo",
+              "redo"
+            ],
+            "description": "The caller carries this out."
+          },
+          "choices": {
+            "type": "array",
+            "maxItems": 6,
+            "description": "Answers to the question in the reply. Apply this result first, then send the prompt of the one picked.",
+            "items": {
+              "type": "object",
+              "properties": {
+                "label": {
+                  "type": "string"
+                },
+                "prompt": {
+                  "type": "string"
+                }
+              },
+              "required": [
+                "label",
+                "prompt"
+              ]
+            }
           },
           "reply": {
             "type": "string"

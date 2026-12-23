@@ -1,5 +1,14 @@
 // Turns plain requests into slot values. Pure and synchronous: no network, no DOM, no imports.
 // Slots, groups and labels come from the manifest, so any template with sensible labels works.
+//
+// interpret(prompt, { manifest, values, format, locale, library, presets, focus })
+//   focus: optional label or id of the group open on screen, such as "Product 2" or "scene3". A field named without
+//   saying which one means the one in this group. Naming another one always wins.
+// -> { values, format?, locale?, brand?, action?, choices?, reply, understood }
+//   values: only the slots that change. action: "undo" or "redo", for the caller to carry out.
+//   choices: up to six { label, prompt } when the reply asks a question. Each prompt is a complete request, to be sent
+//   after the changes in this result have been applied.
+//   understood: false when nothing was changed because the request was unclear or not possible.
 
 export const LIBRARY_BASE = '../../library/';
 export const MAX_TEXT = 500;
@@ -42,8 +51,8 @@ const SYNONYMS = {
   line1: ['line 1', 'first line', 'top line', 'headline', 'title', 'heading', 'header', 'name'],
   line2: ['line 2', 'second line', 'bottom line', 'subtitle', 'subheading', 'sub headline', 'subheadline'],
   tagline: ['tagline', 'tag line', 'slogan', 'strapline', 'closing line', 'closing text', 'end text', 'sign off', 'headline', 'title', 'text', 'line'],
-  name: ['name', 'full name', 'person', 'speaker name', 'headline', 'speaker'],
-  role: ['role', 'job title', 'job', 'title', 'position', 'designation', 'subtitle', 'second line'],
+  name: ['name', 'full name', 'person', 'speaker name', 'headline', 'speaker', 'guest', 'presenter'],
+  role: ['role', 'speaker role', 'speaker title', 'speaker job', 'job title', 'job', 'title', 'position', 'designation', 'subtitle', 'second line'],
   background: ['background', 'backdrop', 'back ground', 'bg'],
   tag: ['tag', 'price tag', 'price label', 'price badge', 'badge'],
   panelstart: ['panel start', 'panel', 'left panel', 'gradient start', 'panel gradient'],
@@ -70,6 +79,7 @@ const REF_ALL = new Set(words('all every each both any'));
 const REF_NOISE = new Set(words('text colour words copy field image part value level font lettering'));
 // The second line that belongs to a slot called line1 (or its size), if there is one.
 const lineTwo = (model, s) => (s.field === 'line1' ? model.slots.find((x) => x.field === 'line2' && x.kind === s.kind && x.n === s.n && x.scaled === s.scaled) : undefined);
+const PRONOUN_IN = /\b(?:it|that|this|them|these|those|that one|this one)\b/i;
 const PRONOUN = /^(it|that|this|them|these|those|that one|this one|the same)$/i;
 
 const COLORS = {
@@ -324,7 +334,8 @@ const SETTLED = ['locked', 'same', 'kept', 'conflict'];
 
 class Run {
   constructor(ctx) {
-    const { manifest, values, format, locale, library, presets } = ctx ?? {};
+    const { manifest, values, format, locale, library, presets, focus } = ctx ?? {};
+    this.ctx = ctx ?? {};
     this.manifest = manifest ?? { slots: [] };
     this.model = buildModel(this.manifest);
     this.start = Object.fromEntries(this.model.slots.map((s) => [s.id, s.locked ? s.default : values?.[s.id] ?? s.default]));
@@ -336,6 +347,8 @@ class Run {
     this.touched = new Map();
     this.facetSet = {};
     this.last = this.scope = null;
+    const open = typeof focus === 'string' && (this.manifest.groups ?? []).find((g) => [g.id, g.label].some((x) => x && plain(x) === plain(focus).trim())), at = open && this.model.slots.find((x) => x.group === open.id && x.kind);
+    this.focus = at ? { kind: at.kind, ns: [at.n] } : null;
     this.done = [];
     this.problems = [];
     this.quotes = [];
@@ -352,7 +365,7 @@ class Run {
     return s.replace(/"([^"]*)"|“([^”]*)[”"]|«\s*([^»]*?)\s*»|「([^」]*)」|(?<![\p{L}\p{N}])['‘]((?:[^'’]|['’](?=\p{L}))+)['’](?![\p{L}\p{N}])/gu, (_, a, b, c, d, e) => { this.quotes.push(a ?? b ?? c ?? d ?? e); return `\uE000${this.quotes.length - 1}\uE001`; });
   }
   isQuoted(s) { return /^\uE000\d+\uE001[.!,]*$/.test(s.trim()); }
-  text(s) { return this.isQuoted(s) ? this.quotes[/\d+/.exec(s)[0]].trim() : s.replace(/\uE000(\d+)\uE001/g, (_, i) => `"${this.quotes[i]}"`).trim(); }
+  text(s) { return this.isQuoted(s) ? this.quotes[/\d+/.exec(s)[0]].trim() : s.replace(/\uE000(\d+)\uE001/g, (_, i) => (this.quotes[i].includes('"') ? `“${this.quotes[i]}”` : `"${this.quotes[i]}"`)).trim(); }
 
   name(s) { return slotName(this.model, s); }
   the(s) { return withThe(this.model, s); }
@@ -369,14 +382,47 @@ class Run {
   be(slots) { return `${this.names(slots)} ${this.labels(slots).length > 1 ? 'are' : 'is'}`; }
   each(changes, asked) { const slots = changes.map((c) => c.slot); return `${this.names(slots, asked)} ${areNow(this.labels(slots).length)}`; }
   scopeName({ kind, ns }) { return ns.length ? list(ns.map((n) => `${kind} ${n === -1 ? this.model.kinds.get(kind) : n}`)) : `the ${kind}`; }
-  fail(type, message, certain = type !== 'unknown') { this.problems.push({ type, message }); if (!certain) this.certain = false; return false; }
-  example(slot) { return sampleFor(this.model, slot); }
+  fail(type, message, certain = type !== 'unknown', choices) { this.problems.push({ type, message, choices }); if (!certain) this.certain = false; return false; }
+  // A question. `choices` gives [label, request] pairs; only those that work are offered.
+  ask(message, choices, certain = true) { return this.fail('ask', message, certain, choices); }
+  offer(choices, values, facets) {
+    const out = [], ctx = { ...this.ctx, format: this.format0, locale: this.locale0, ...facets, values: { ...this.ctx.values, ...values }, quiet: true };
+    for (const [label, prompt] of this.ctx.quiet || !choices ? [] : choices().slice(0, 16)) {
+      if (out.length === 6) break;
+      if (!prompt || prompt.length > 600 || out.some((x) => x.prompt === prompt)) continue;
+      const { result: r, clean } = parse(prompt, ctx);
+      if (clean && r.understood && (r.action || r.format || r.locale || r.brand || Object.keys(r.values).length)) out.push({ label: cap(short(label, 60)), prompt });
+    }
+    return out.length ? { choices: out } : {};
+  }
+  inFocus(slot) { return !!this.focus && slot.kind === this.focus.kind && this.focus.ns.includes(slot.n); }
+  focusFirst(slots) { return [...slots.filter((x) => this.inFocus(x)), ...slots.filter((x) => !this.inFocus(x))]; }
+  // The same request with each field it could mean filled in.
+  options(r, clause) {
+    const text = this.text(clause), at = r.phrase ? (/^(?:put|write|insert|show|add|use|pick|choose|give|play|take)\b/i.test(text) ? text.lastIndexOf(r.phrase) : text.indexOf(r.phrase)) : -1, head = /\b(?:headline|title|heading|header)\b/i.test(r.phrase ?? '');
+    return r.why !== 'many' ? undefined : () => (at < 0 ? [] : this.focusFirst(r.options).map((x) => { const name = head && lineTwo(this.model, x) ? `${x.kind} ${x.n} headline` : this.the(x); return [name.replace(/^the /, ''), text.slice(0, at) + name + text.slice(at + r.phrase.length)]; }));
+  }
+  // Complete requests for one field.
+  ideas(slot) {
+    const the = this.the(slot), to = (list) => list.map((v) => [v, `change ${the} to ${v}`]), plainly = (list) => list.map((x) => [x, x]);
+    if (slot.type === 'color') return to(['navy', 'teal', 'orange', 'green', 'white', 'black', 'purple']);
+    if (slot.type === 'audio') return to(this.library.audio.map((x) => x.label));
+    if (slot.type === 'image') return /logo/i.test(slot.id) ? this.library.brands.map((b) => [`${b.name} logo`, `change ${the} to the ${b.name} logo`]) : to((slot.kind === 'product' ? this.library.products : this.library.scenes).map((x) => x.label));
+    if (slot.toggle) return plainly([`hide ${the}`, `show ${the}`]);
+    if (slot.scaled) { const of = this.the(this.model.byId.get(slot.target) ?? slot); return plainly([`make ${of} bigger`, `make ${of} smaller`]); }
+    if (slot.type === 'number') return plainly([this.example(slot)]);
+    if (isPrice(slot)) return plainly([this.example(slot), `reduce ${the} by 10%`, `raise ${the} by 10%`]);
+    return plainly([this.example(slot), ...(slot.scale ? [`make ${the} bigger`, `make ${the} smaller`] : []), `put ${the} in capitals`, `remove ${the}`]);
+  }
+  painted(c) { return () => this.model.slots.filter((x) => x.type === 'color' && !x.locked).map((x) => [this.name(x), `make ${this.the(x)} ${c}`]); }
+  formats() { return (this.manifest.formats ?? Object.keys(FORMAT_NAMES)).filter((f) => f !== '16x9').map((f) => [f === '1x1' ? 'Square for posts' : 'Vertical for stories', `make it ${FORMAT_NAMES[f]}`]).reverse(); }
+  example(slot) { return sampleFor(this.model, slot ?? this.model.slots.find((x) => this.inFocus(x) && x.type === 'text' && !x.locked && /title|headline|line1|tagline/i.test(x.field))); }
   sizeExample() { const s = this.model.scalable.find((x) => !x.locked); return s ? `make ${this.the(s)} bigger` : this.example(); }
   colorExample(c = 'navy') { const s = this.model.slots.find((x) => x.type === 'color' && !x.locked); return s ? `make ${this.the(s)} ${c}` : this.example(); }
   unknown(clause) { return this.fail('unknown', `I did not understand ${q(this.text(clause))}, try something like ${q(this.hint(this.text(clause)), 90)}`); }
   // A working example close to what was asked for.
   hint(text) {
-    const s = plain(text), t = tokens(s).slice(0, 40), free = this.model.slots.filter((x) => !x.locked), of = (f) => free.find(f);
+    const s = plain(text), t = tokens(s).slice(0, 40), free = this.focusFirst(this.model.slots.filter((x) => !x.locked)), of = (f) => free.find(f);
     const named = t.filter((w) => w.length > 2 && !VERBS.includes(w)).flatMap((w) => this.resolve(w, { loose: true }).slots).filter((x) => !x.locked), near = (f) => named.find(f) ?? of(f);
     const shade = windows(t.length).map(([a, b]) => parseColor(t.slice(a, b).join(' '))).find(Boolean), color = near((x) => x.type === 'color'), scale = near((x) => x.scale && x.type === 'text'), audio = of((x) => x.type === 'audio'), image = near((x) => x.type === 'image' && !/logo/i.test(x.id)), price = near(isPrice);
     if (color && (shade || /\b(?:colou?rs?|darker|lighter|brighter|bright|dark|shades?)\b/.test(s))) return `make ${this.the(color)} ${shade?.name ?? 'navy'}`;
@@ -386,7 +432,8 @@ class Run {
     if (price && /\b(?:prices?|costs?|cheap\w*|discount|sale|offer)\b|[$€£¥₹]/.test(s)) return sampleFor(this.model, price);
     if (/\b(?:languages?|translat\w*)\b/.test(s)) return 'translate it into German';
     if (/\b(?:formats?|aspect|screen|social)\b/.test(s) && (this.manifest.formats ?? ['9x16']).includes('9x16')) return 'make it vertical';
-    if (named.length) return sampleFor(this.model, named[0]);
+    if (/\b(?:text|wording|words|copy)\b/.test(s) && !named.some((x) => x.type === 'text')) return this.example();
+    if (named.length) return sampleFor(this.model, named.find((x) => x.type === 'text') ?? named[0]);
     const ideas = suggestions(this.manifest).map(uncap);
     return ideas[s.length % Math.min(3, ideas.length || 1)] ?? this.example();
   }
@@ -445,6 +492,9 @@ class Run {
       if (!at.length) return { slots: [], why: 'scope', message: `there is no ${ordinalName(nth)} ${ref.words.join(' ')} in this template` };
       hits = at;
     }
+    const near = (place) => (place ? hits.filter((h) => h.s.kind === place.kind && place.ns.includes(h.s.n)) : []), most = Math.max(...hits.map((h) => h.score));
+    let focused = false;
+    if (this.focus && !ref.kind && !ref.all && !(ref.plural && nth === null) && !near(this.scope).length && near(this.focus).length && hits.every((h) => h.score < most || h.s.kind || h.s.locked)) { hits = near(this.focus); focused = true; }
     const top = Math.max(...hits.map((h) => h.score)), rank = Math.ceil(top / 10);
     if (ref.all || (ref.plural && nth === null) || ns.length > 1) {
       const best = hits.filter((h) => Math.ceil(h.score / 10) === rank).map((h) => h.s);
@@ -452,15 +502,15 @@ class Run {
     }
     let slots = hits.filter((h) => h.score === top).map((h) => h.s);
     if (slots.length > 1 && !ref.kind && this.scope) {
-      const near = hits.filter((h) => h.s.kind === this.scope.kind && this.scope.ns.includes(h.s.n)), high = Math.max(...near.map((h) => h.score));
-      if (near.length) slots = near.filter((h) => h.score === high).map((h) => h.s);
+      const own = near(this.scope), high = Math.max(...own.map((h) => h.score));
+      if (own.length) slots = own.filter((h) => h.score === high).map((h) => h.s);
     }
     // "The tag" means the tag itself, not the text on it.
     if (slots.length > 1 && slots.every((s) => s.type === 'color') && !ref.words.includes('text')) { const solid = slots.filter((s) => !/\btext(?: colou?r)?$/i.test(s.label)); if (solid.length) slots = solid; }
     if (slots.length > 1 && slots.every((s) => s.type === 'color' && !s.kind)) return { slots, all: true };
     if (slots.length > 1 && every) return { slots, all: true };
-    if (slots.length > 1 && !loose) return { slots: [], why: 'many', first: slots[0], message: `which ${ref.words.join(' ')} do you mean, for example ${q(this.example(slots[0]), 60)}` };
-    return { slots };
+    if (slots.length > 1 && !loose) return { slots: [], why: 'many', phrase: raw, options: slots.filter((s) => !s.locked), first: slots[0], message: `which ${ref.words.join(' ')} do you mean, for example ${q(this.example(slots[0]), 60)}` };
+    return { slots, focused };
   }
 
   // "The laptop" -> "product 4": the one place that shows it or carries it in its title.
@@ -535,7 +585,7 @@ class Run {
     const slot = slots[0], quoted = this.isQuoted(valueRaw), logo = /logo/i.test(slot.id);
     let value = this.text(valueRaw);
     if (slots.every((s) => s.locked)) return this.lockedReply(slot);
-    if (!value && !quoted) return this.fail('ask', `what should ${this.the(slot)} be, for example ${q(this.example(slot), 90)}`);
+    if (!value && !quoted) return this.ask(`what should ${this.the(slot)} be, for example ${q(this.example(slot), 90)}`, () => this.ideas(slot));
     if (slot.type === 'color') {
       const c = parseColor(value), m = new RegExp(`\\b(${SHADES})[.!]*$`, 'i').exec(value);
       if (c) return this.paint(slots, c.hex, c.name);
@@ -564,7 +614,7 @@ class Run {
     }
     if (!quoted) {
       if (openEnded(value)) return this.fail('unknown', `I need the exact words for ${this.the(slot)}, for example ${q(this.example(slot), 90)}`);
-      if (value === value.toLowerCase() && parseColor(value) && !/^[#\d]/.test(value)) return this.fail('ask', `${this.name(slot)} has no colour of its own, and to use ${q(value)} as words put it in quotes`);
+      if (value === value.toLowerCase() && parseColor(value) && !/^[#\d]/.test(value)) return this.ask(`${this.name(slot)} has no colour of its own, and to use ${q(value)} as words put it in quotes`, () => [[`use the word “${value}”`, `change ${this.the(slot)} to "${value}"`], ...this.painted(value)()]);
       if (!String(this.work[slot.id] ?? '').trim().endsWith('.')) value = dropStop(value);
     }
     const max = slot.maxLength ?? MAX_TEXT;
@@ -577,7 +627,7 @@ class Run {
     }
     const price = !quoted && slots.every(isPrice), many = price ? value.split(/\s*(?:,\s+(?:and\s+)?|\band\b|&)\s*/).filter(Boolean) : [];
     if (many.length > 1 && many.every((x) => MONEY.test(x))) {
-      if (many.length !== slots.length) return this.fail('ask', `which price goes where, for example ${q(this.example(slot), 60)}`);
+      if (many.length !== slots.length) return this.ask(`which price goes where, for example ${q(this.example(slot), 60)}`, () => [many.slice(0, slots.length).map((v, i) => slots[i] && `${this.the(slots[i])} to ${v}`).join(' and ')].map((x) => [x, `change ${x}`]).concat(many.map((v) => [`all prices to ${v}`, `change all prices to ${v}`])));
       return this.apply(slots.map((s, i) => ({ slot: s, value: priceText(many[i], this.work[s.id] || s.default) })), { say: (c) => `${this.each(c)} ${list(c.map((x) => x.value))}` });
     }
     return this.apply(slots.map((s) => ({ slot: s, value: price ? priceText(value, this.work[s.id] || s.default) : value })), { broad: slots.length > 1, say: (c) => `${this.each(c)} ${price ? short(c[0].value) : q(c[0].value)}` });
@@ -682,7 +732,7 @@ class Run {
       if (!from.endsWith('.')) value = dropStop(value);
       this.free = true;
     }
-    return value ? this.replaceText(from, value, slots, where, this.isQuoted(valueRaw)) : this.fail('ask', `what should ${q(from)} become`);
+    return value ? this.replaceText(from, value, slots, where, this.isQuoted(valueRaw)) : this.ask(`what should ${q(from)} become`, () => [[`remove “${from}”`, `remove "${from}"`]]);
   }
   pictureSwap(from, to) {
     if (this.isQuoted(from) || this.isQuoted(to)) return false;
@@ -798,7 +848,7 @@ class Run {
     const clash = ['format', 'locale', 'brand'].find((k) => f[k].length > 1);
     if (clash) return this.fail('conflict', `you asked for two different ${clash === 'locale' ? 'languages' : `${clash}s`}, so tell me just one`);
     const ok = [f.brand[0] && (f.tint ? this.brandColors(f.brand[0]) : this.setBrand(f.brand[0])), f.locale[0] && this.setLocale(f.locale[0]), f.format[0] && this.setFormat(f.format[0])];
-    if (f.social) this.fail('ask', 'would you like vertical for stories or square for posts');
+    if (f.social) this.ask('would you like vertical for stories or square for posts', () => this.formats());
     return !ok.includes(false);
   }
 
@@ -828,7 +878,9 @@ class Run {
       if (slots.length > 1) return back(slots, label, true);
     }
     const r = this.resolve(w);
-    if (!r.slots.length) return r.message ? this.fail('ask', r.message) : null;
+    const moved = (r.options ?? []).filter((x) => String(this.work[x.id]) !== String(x.default ?? ''));
+    if (r.options && !moved.length) return this.fail('same', `every ${r.phrase.replace(/^(?:the|my|our) /i, '')} is already as in the original`);
+    if (!r.slots.length) return r.message ? this.ask(r.message.replace(/“[^”]*”$/, () => q(`reset ${this.the(moved[0])}`, 60)), r.options && (() => moved.map((x) => [this.name(x), `reset ${this.the(x)}`]))) : null;
     if (!r.scopeOnly) return back(r.slots, this.names(r.slots), this.labels(r.slots).length > 1);
     return back(this.model.slots.filter((s) => s.kind === r.scope.kind && (!r.scope.ns.length || r.slots.some((x) => x.n === s.n))), this.scopeName(r.scope), r.scope.ns.length > 1);
   }
@@ -895,17 +947,21 @@ class Run {
     const whole = /^(?:everything|all|it all|the (?:whole )?(?:thing|graphic|banner|lower third))$/i.test(s), pronoun = !s || PRONOUN.test(s);
     if (overall && (whole || (pronoun && !this.last?.some((x) => x.scale)))) return go([overall]);
     let slots;
-    if (whole || /^(?:the |all |all the |all of the )*(?:texts?|words|type|writing|fonts?)$/i.test(s)) slots = this.model.scalable.filter((x) => x.type === 'text');
+    if (whole || /^(?:the |all |all the |all of the )*(?:texts?|words|type|writing|fonts?)$/i.test(s)) {
+      slots = this.model.scalable.filter((x) => x.type === 'text');
+      if (this.focus && !this.scope && /^(?:the )?text$/i.test(s) && slots.some((x) => this.inFocus(x))) slots = slots.filter((x) => this.inFocus(x));
+    }
     else {
       const r = this.resolve(pronoun ? 'it' : s, { pool: this.model.scalable, every: true });
       slots = r.slots.length && !r.scopeOnly && r.slots.every((x) => x.type === 'image') && /\b(?:back ?ground|backdrop|bg)s?\b/i.test(s) && this.model.slots.some((x) => x.type === 'color' && /background/i.test(x.id)) ? [] : r.slots;
       if (r.scopeOnly && this.pictured(s)) { const shown = slots.filter((x) => x.type === 'image'); if (shown.length) return go(shown.map((x) => x.scale)); }
-      if (r.scopeOnly && slots.length > 1) return this.fail('ask', `which part of ${this.scopeName(r.scope)} do you mean, for example ${q(`make ${this.the(slots[0])} ${down ? 'smaller' : 'bigger'}`, 60)}`);
+      const each = (list) => () => this.focusFirst(list).filter((x) => !x.locked).map((x) => [this.name(x), pronoun ? (PRONOUN_IN.test(clause) ? clause.replace(PRONOUN_IN, this.the(x)) : `make ${this.the(x)} ${clause}`) : clause.includes(s) ? clause.replace(s, this.the(x)) : `make ${this.the(x)} ${down ? 'smaller' : 'bigger'}`]);
+      if (r.scopeOnly && slots.length > 1) return this.ask(`which part of ${this.scopeName(r.scope)} do you mean, for example ${q(`make ${this.the(slots[0])} ${down ? 'smaller' : 'bigger'}`, 60)}`, each(slots));
       if (!slots.length) {
-        if (r.message) return this.fail('ask', r.message);
+        if (r.message) return this.ask(r.message, this.options(r, clause));
         const any = this.resolve(pronoun ? 'it' : s, { loose: true });
         if (any.slots.length && !any.scopeOnly) return any.slots[0].locked ? this.lockedReply(any.slots[0]) : this.fail('unsupported', `the size of ${this.the(any.slots[0])} is fixed by the design`);
-        return pronoun ? this.fail('ask', `which text do you mean, for example ${q(this.sizeExample(), 60)}`) : null;
+        return pronoun ? this.ask(`which text do you mean, for example ${q(this.sizeExample(), 60)}`, each(this.model.scalable)) : null;
       }
     }
     if (!slots.length) return this.fail('unsupported', 'text sizes are fixed by the design');
@@ -955,9 +1011,14 @@ class Run {
 
   priceMath(clause) {
     const vague = /^(?:bump up|put up|bring down|increase|raise|decrease|reduce|lower|cut|discount)\s+(.+?)[.!]*$/i.exec(clause), costly = /^make\s+(.+?)\s+(?:cheaper|less expensive|more expensive)[.!]*$/i.exec(clause);
-    if (/^(?:take|knock|give)\s+\d+(?:[.,]\d+)?\s*(?:%|percent)\s+off[.!]*$/i.test(clause) && this.model.slots.some(isPrice)) return this.fail('ask', `which prices do you mean, for example ${q(`${clause.replace(/[.!]+$/, '')} all prices`)}`);
-    if (costly && !/\d+\s*%|\uE000/.test(clause) && this.model.slots.some(isPrice)) return this.fail('ask', `by how much should the price change, for example ${q('reduce all prices by 10%')}`);
-    if (vague && !/\d|\uE000|\bsize\b/.test(clause) && this.resolve(vague[1], { pool: this.model.slots.filter(isPrice), loose: true }).slots.length) return this.fail('ask', `by how much should the price change, for example ${q(`${vague[0].replace(/[.!]+$/, '')} by 10%`, 60)}`);
+    const main = this.model.slots.filter((x) => isPrice(x) && isMain(x) && !x.locked), said = clause.replace(/[.!]+$/, '');
+    if (/^(?:take|knock|give)\s+\d+(?:[.,]\d+)?\s*(?:%|percent)\s+off[.!]*$/i.test(clause) && main.length) return this.ask(`which prices do you mean, for example ${q(`${said} all prices`)}`, () => [['all prices', `${said} all prices`], ...this.focusFirst(main).map((x) => [this.name(x), `${said} ${this.the(x)}`])]);
+    const amounts = (ref, down) => {
+      const r = this.resolve(ref, { pool: main, every: true }), verb = down ? 'reduce' : 'raise', slots = r.slots.length ? r.slots : main, by = (what, n) => [`${what} by ${n}%`, `${verb} ${what} by ${n}%`];
+      return this.ask(`by how much should the price change, for example ${q(slots.length > 1 ? by('all prices', 10)[1] : by(this.the(slots[0]), 10)[1], 60)}`, () => (slots.length > 1 ? [5, 10, 20].map((n) => by('all prices', n)).concat(slots.map((x) => by(this.the(x), 10))) : [5, 10, 20].map((n) => by(this.the(slots[0]), n))));
+    };
+    if (costly && !/\d+\s*%|\uE000/.test(clause) && main.length) return amounts(costly[1], !/more expensive[.!]*$/i.test(clause));
+    if (vague && main.length && !/\d|\uE000|\bsize\b/.test(clause) && this.resolve(vague[1], { pool: this.model.slots.filter(isPrice), loose: true }).slots.length) return amounts(vague[1], !/^(?:bump|put|increase|raise)/i.test(clause));
     const amount = '([$€£¥₹]?)\\s*(\\d+(?:[.,]\\d+)?)\\s*(%|percent|dollars?|euros?|pounds?|yen|rupees?|[$€£¥₹])?', s = clause.replace(/[.!]+$/, '');
     if (/\bsize\b/i.test(s) || /\uE000/.test(s)) return null;
     const forms = [
@@ -974,7 +1035,7 @@ class Run {
       const [ref, num, unit, down] = read(m), all = /^(?:everything|all|(?:all|all the|every|the) products?)$/i.test(ref.trim());
       let r = all ? { slots: prices.filter(isMain) } : this.resolve(ref, { pool: prices });
       if (r.scopeOnly) r = { slots: r.slots.filter(isMain) };
-      if (r.message) return this.fail('ask', r.message);
+      if (r.message) return this.ask(this.which(r, clause, r.phrase), r.phrase && (() => [['all prices', this.text(clause).replace(r.phrase, 'all prices')], ...this.options(r, clause)()]));
       const k = Number(num.replace(',', '.')), pct = /%|percent/i.test(unit ?? '');
       if (!r.slots.length) continue;
       const out = r.slots.filter((x) => parseMoney(String(this.work[x.id]))).map((slot) => { const cur = String(this.work[slot.id]), { n } = parseMoney(cur); return { slot, value: writeMoney(cur, pct ? n * (1 + (down ? -k : k) / 100) : n + (down ? -k : k)) }; });
@@ -992,13 +1053,14 @@ class Run {
     if (!quoted && money && prices.length && (money[1] || money[3] || /cost/i.test(sep))) return this.assign(prices, valueRaw.replace(/[.!]$/, ''), clause);
     if (!quoted && image.length && this.findImage(value)) return this.assign(image, valueRaw, clause);
     if (titles.length === 1 && value && !openEnded(value) && (quoted || /^(call|name|rename)$/i.test(verb) || /^\p{Lu}/u.test(value))) { this.free = !quoted; const two = lineTwo(this.model, titles[0]); return this.assign(two ? [titles[0], two] : titles, valueRaw, clause); }
-    return this.fail('ask', `which part of ${this.scopeName(r.scope)} do you mean, for example ${q(this.example(titles.find((s) => !s.locked)), 90)}`);
+    const open = r.slots.filter((s) => !s.locked && (s.type === 'text' || s.type === 'image')), wording = value && (quoted || (verb && !/\b(?:pictures?|images?|photos?|colou?rs?)\b/i.test(value))) && !openEnded(value) && !SIZEISH.test(value) && !parseColor(value) ? open.filter((s) => s.type === 'text' && !isPrice(s)) : [];
+    return this.ask(`which part of ${this.scopeName(r.scope)} do you mean, for example ${q(this.example(titles.find((s) => !s.locked)), 90)}`, () => (wording.length ? wording.map((s) => [this.name(s), `change ${this.the(s)} to ${quoted ? `"${value}"` : value}`]) : open.map((s) => [this.example(s), this.example(s)])));
   }
 
   target(refRaw, valueRaw) {
     const v = this.text(valueRaw);
     if (!this.isQuoted(valueRaw) && parseColor(v) && !(/^\p{Lu}/u.test(v) && this.resolve(refRaw).slots[0]?.type === 'text')) { const c = this.resolve(refRaw, { types: ['color'] }); if (c.slots.length && !c.scopeOnly) return c; }
-    const r = this.resolve(refRaw), m = r.why === 'many' && /^(.*\S)\s+(?:in|on|for|of)\s+(.+?)[.!]*$/i.exec(valueRaw), scope = m && this.resolve(m[2]);
+    const r = this.resolve(refRaw), m = (r.why === 'many' || r.focused) && /^(.*\S)\s+(?:in|on|for|of)\s+(.+?)[.!]*$/i.exec(valueRaw), scope = m && this.resolve(m[2]);
     if (scope?.scopeOnly && scope.scope.ns.length) { const both = this.resolve(`${refRaw} ${m[2]}`); if (both.slots.length) return { ...both, value: m[1] }; }
     return r;
   }
@@ -1013,7 +1075,7 @@ class Run {
         const value = body.slice(0, m.index), ref = body.slice(m.index + m[0].length).replace(/[.!]+$/, '');
         let r = !this.isQuoted(value) && parseColor(this.text(value)) ? this.resolve(ref, { types: ['color'] }) : { slots: [] };
         if (!r.slots.length) r = this.resolve(ref);
-        if (r.message) doubt ??= r.message;
+        if (r.message) doubt ??= [this.which(r, clause, r.phrase), this.options(r, clause)];
         if (!r.slots.length) continue;
         if (r.scopeOnly) return this.assignScope(r, value, v, '', clause);
         const text = r.slots[0].type === 'text', quoted = this.isQuoted(value);
@@ -1024,7 +1086,7 @@ class Run {
     } else {
       for (const c of cuts) {
         const r = this.target(c.ref, c.value), value = r.value ?? c.value;
-        if (r.message) doubt ??= this.which(r, clause, c.ref);
+        if (r.message) doubt ??= [this.which(r, clause, c.ref), this.options(r, clause)];
         if (!r.slots.length) continue;
         if (r.scopeOnly) {
           // "Change laptop to notebook" is about the word when that picture is already there.
@@ -1055,12 +1117,12 @@ class Run {
     const said = !v && cuts.find((x) => /^(?:should (?:be|say|read)|is|are|says?|reads?|must (?:be|say))$/i.test(x.sep)), topic = said && this.text(said.ref).replace(/^(?:the|our|my)\s+/i, ''), seen = topic && topic.split(/\s+/).length < 4 && !doubt ? this.findText(topic).map((x) => x.slot) : [];
     if (seen.length && /\d/.test(said.value)) {
       const amount = /([$€£¥₹]?)\d[\d.,]*\d?(?:\s*(?:million|billion|percent|%))?/gi, unit = /million|billion|percent|%/i.exec(said.value)?.[0], old = seen.flatMap((x) => String(this.work[x.id]).match(amount) ?? []).find((x) => unit && x.toLowerCase().includes(unit.toLowerCase()));
-      return this.fail('ask', `${q(topic)} appears in ${this.names(seen)}, so say what to replace, for example ${q(old ? `change ${old} to ${/^[$€£¥₹]/.exec(old)?.[0] ?? ''}${said.value.replace(/[.!]+$/, '')}` : this.example(seen[0]), 60)}`, false);
+      return this.ask(`${q(topic)} appears in ${this.names(seen)}, so say what to replace, for example ${q(old ? `change ${old} to ${/^[$€£¥₹]/.exec(old)?.[0] ?? ''}${said.value.replace(/[.!]+$/, '')}` : this.example(seen[0]), 60)}`, () => { const all = seen.flatMap((x) => String(this.work[x.id]).match(amount) ?? []).filter((x) => (unit ? x.toLowerCase().includes(unit.toLowerCase()) : /[^\d.,]/.test(x))); return (all.length ? all.map((x) => `change ${x} to ${/^[$€£¥₹]/.exec(x)?.[0] ?? ''}${said.value.replace(/[.!]+$/, '')}${unit || /[^\d.,\s]/.test(said.value) ? '' : /\s*(?:million|billion|percent|%)$/i.exec(x)?.[0] ?? ''}`) : seen.map((x) => this.example(x))).map((x) => [x, x]); }, false);
     }
-    if (doubt) return this.fail(/^which/.test(doubt) ? 'ask' : 'unsupported', doubt);
+    if (doubt) return this.fail(/^which/.test(doubt[0]) ? 'ask' : 'unsupported', doubt[0], true, doubt[1]);
     if (/(?:\bto|[=:])$/i.test(body.trim()) || /^(change|set|update|edit)$/.test(v)) {
       const r = this.resolve(body.replace(/(?:\s+to|\s*[=:])\s*$/i, ''), { loose: true });
-      if (r.slots.length && !r.scopeOnly) return r.slots.every((s) => s.locked) ? this.lockedReply(r.slots[0]) : this.fail('ask', `what should ${this.the(r.slots[0])} be, for example ${q(this.example(r.slots[0]), 90)}`);
+      if (r.slots.length && !r.scopeOnly) return r.slots.every((s) => s.locked) ? this.lockedReply(r.slots[0]) : this.ask(`what should ${this.the(r.slots[0])} be, for example ${q(this.example(r.slots[0]), 90)}`, () => this.ideas(r.slots[0]));
     }
     return null;
   }
@@ -1082,7 +1144,7 @@ class Run {
     const other = years.filter((y) => y !== to), heads = on.filter((x) => /title|headline|line\d/i.test(x.id) && other.some((y) => String(this.work[x.id]).includes(y)));
     if (years.length > 1 && other.length === 1) return this.replaceText(other[0], to, on);
     if (years.length > 1 && heads.length === 1) return this.replaceText(other.find((y) => String(this.work[heads[0].id]).includes(y)), to, heads);
-    if (years.length > 1) return this.fail('ask', `which year do you mean, for example ${q(`change ${years[0]} to ${to}`)}`);
+    if (years.length > 1) return this.ask(`which year do you mean, for example ${q(`change ${other[0]} to ${to}`)}`, () => other.map((y) => [`${y} to ${to}`, `change ${y} to ${to}`]));
     return this.replaceText(years[0], to, on);
   }
   // Asks which field was meant by repeating the request with the first one filled in.
@@ -1132,7 +1194,7 @@ class Run {
       const r = this.target(from, to);
       if (r.slots.length && !r.scopeOnly) { this.free = r.slots[0].type === 'text' && !this.isQuoted(to); return this.assign(r.slots, r.value ?? to, clause); }
       if (r.scopeOnly && this.findImage(this.text(to))) return this.assignScope(r, to, 'replace', '', clause);
-      if (r.message && !this.findText(needle).length) return this.fail('ask', r.message);
+      if (r.message && !this.findText(needle).length) return this.ask(r.message, this.options(r, clause));
     }
     const spot = /^(.*\S)\s+(?:in|on|from|for)\s+(.+?)[.!]*$/i.exec(to), r = spot && this.resolve(spot[2], { types: ['text'], loose: true });
     if (r?.slots.length) return this.swapWords(needle, spot[1], r.slots, r.scopeOnly ? this.scopeName(r.scope) : this.names(r.slots));
@@ -1140,9 +1202,9 @@ class Run {
     const inside = !quoted && !this.findText(needle).length && /^(.*\S)\s+(?:in|on|from)\s+(.+)$/i.exec(needle), r2 = inside && this.resolve(inside[2], { types: ['text'], loose: true });
     if (r2 && r2.slots.length) return this.swapWords(inside[1], to, r2.slots, this.names(r2.slots));
     const hit = [needle, ...(quoted ? [] : [needle.replace(/^the\s+/i, '')])].find((n) => this.findText(n).length);
-    const pictures = !quoted && !wide && !lead.test(from) && this.findImage(needle) && this.findImage(this.text(to));
+    const pictures = !quoted && !wide && !lead.test(from) && this.findImage(this.text(to)) && this.findImage(needle);
     if (pictures && !hit && this.pictureSwap(needle, to)) return true;
-    if (pictures && hit) return this.fail('ask', `which do you mean, the word ${q(hit)} or the picture`);
+    if (pictures && hit) return this.ask(`which do you mean, the word ${q(hit)} or the picture`, () => [[`the word “${hit}”`, `replace the word ${hit} with ${this.text(to)}`], ...this.model.slots.filter((x) => x.type === 'image' && this.work[x.id] === pictures.value).map((x) => [this.name(x), `use ${this.text(to)} for ${this.the(x)}`])]);
     return this.swapWords(hit ?? needle, to);
   }
 
@@ -1160,11 +1222,13 @@ class Run {
     if (!m) return null;
     const body = m[2].trim().replace(/^(?!\uE000)(.+?)\s+(?:everywhere|throughout)$/i, 'every $1'), word = (t) => (this.isQuoted(t) ? this.text(t) : t.replace(/^(?:all |every )?(?:the )?(?:words?|text|phrase)\s+/i, ''));
     if (!this.isQuoted(body)) {
-      if (/^(?:all )?(?:of )?(?:the )?(?:texts?|words|writing)$/i.test(body)) { const t = this.model.slots.find((x) => x.type === 'text' && !x.required && !x.locked); return this.fail('ask', `which text do you mean, for example ${q(`remove ${t ? this.the(t) : 'the title'}`, 60)}`); }
+      const field = this.focus && /^(?:the )?text$/i.test(body) && this.resolve(body, { types: ['text'] }).slots[0];
+      if (field && plain(field.label) === 'text' && this.inFocus(field)) return this.erase([field]);
+      if (/^(?:all )?(?:of )?(?:the )?(?:texts?|words|writing)$/i.test(body)) { const free = this.focusFirst(this.model.slots.filter((x) => x.type === 'text' && !x.required && !x.locked && this.work[x.id])); return this.ask(`which text do you mean, for example ${q(`remove ${free[0] ? this.the(free[0]) : 'the title'}`, 60)}`, () => free.map((x) => [this.name(x), `remove ${this.the(x)}`])); }
       const r = this.resolve(body);
       if (r.scopeOnly) return this.fail('unsupported', `a whole ${r.scope.kind} cannot be taken out, only its text`);
       if (r.slots.length) return this.erase(r.slots);
-      if (r.message) return this.fail('ask', this.which(r, clause, body));
+      if (r.message) return this.ask(this.which(r, clause, body), r.options && (() => this.focusFirst(r.options).map((x) => [this.name(x), `remove ${this.the(x)}`])));
     }
     if (!this.nested && !this.isQuoted(body) && /,|\sand\s/i.test(body) && !this.findText(word(body)).length) { const many = this.several(clause); if (many) return many; }
     const spot = /^(.*\S)\s+(?:from|in)\s+(.+)$/i.exec(body), r = spot && this.resolve(spot[2], { types: ['text'], loose: true });
@@ -1178,19 +1242,19 @@ class Run {
     const s = clause.replace(/[.!]+$/, ''), rest = s.replace(new RegExp(`^(?:${VERB}|paint|colou?r|have|with|dim|soften|get)\\b\\s*`, 'i'), ''), shade = new RegExp(`\\b(lighten|darken|brighten|dim|soften|${SHADES})\\b`, 'i').exec(s);
     if (shade) {
       const r = this.resolve(rest.replace(new RegExp(`\\b(?:${SHADES}|${AMOUNT}|up|down|more|should be|be|is)\\b`, 'gi'), ' ').replace(/\s+/g, ' ').trim() || 'it', { types: ['color'], every: true });
-      return r.slots.length && !r.scopeOnly ? this.shade(r.slots, shade[1], s) : r.message ? this.fail('ask', r.message) : null;
+      return r.slots.length && !r.scopeOnly ? this.shade(r.slots, shade[1], s) : r.message ? this.ask(r.message, this.options(r, clause)) : null;
     }
     const parts = rest.replace(/\b(?:(?:the|a|an)\s+)?(?:picture|photo|image|shot|pic)s?\s+of\s+/i, '').split(/\s+/), without = (a, b) => [...parts.slice(0, a), ...parts.slice(b)];
     for (const [a, b] of windows(parts.length)) {
       const c = parseColor(parts.slice(a, b).join(' '));
       if (!c) continue;
       const also = without(a, b), extra = windows(also.length).map(([x, y]) => parseColor(also.slice(x, y).join(' '))).find(Boolean);
-      if (extra) return this.fail('ask', `which one should be ${extra.name}, for example ${q(this.colorExample(extra.name), 60)}`);
+      if (extra) return this.ask(`which one should be ${extra.name}, for example ${q(this.colorExample(extra.name), 60)}`, this.painted(extra.name));
       const ref = without(a, b).join(' ').replace(/\b(?:should be|to be|is|in|with|be|have|make)\s*$/i, '').replace(/^for\s+/i, '').trim();
-      if (!ref || /^(?:everything|all|it all|(?:all |the |all the )?colou?rs?)$/i.test(ref)) return this.fail('ask', `what should be ${c.name}, for example ${q(this.colorExample(c.name), 60)}`);
+      if (!ref || (PRONOUN.test(ref) && !this.last) || /^(?:everything|all|it all|(?:all |the |all the )?colou?rs?)$/i.test(ref)) return this.ask(`what should be ${c.name}, for example ${q(this.colorExample(c.name), 60)}`, this.painted(c.name));
       const r = this.resolve(ref, { types: ['color'], every: true });
       if (r.slots.length && !r.scopeOnly) return this.paint(r.slots, c.hex, c.name);
-      if (r.message) return this.fail('ask', r.message);
+      if (r.message) return this.ask(r.message, this.options(r, clause));
       const other = this.resolve(ref, { loose: true });
       return other.slots.length && !other.scopeOnly ? this.fail('unsupported', `${other.slots.length > 1 ? 'that text' : this.name(other.slots[0])} has no colour of its own, try ${q(this.colorExample(c.name), 60)}`) : null;
     }
@@ -1198,7 +1262,7 @@ class Run {
     if (audio.length && /\b(?:music|soundtrack|song|track|audio|tune|sound)\b/i.test(s)) {
       const hit = this.findAudio(rest.replace(/\b(?:to|for|the|as|with|background|play|please|video|in|make|be|should)\b/gi, ' '));
       if (hit) return this.setAll(audio, LIBRARY_BASE + hit.src, hit.label);
-      if (/^(?:add|use|pick|choose|play|change|switch)\b/i.test(s) && this.library.audio.length) return this.fail('ask', `which music would you like, ${list(this.library.audio.map((a) => a.label), 'or')}`);
+      if (/^(?:add|use|pick|choose|play|change|switch)\b/i.test(s) && this.library.audio.length) return this.ask(`which music would you like, ${list(this.library.audio.map((a) => a.label), 'or')}`, () => this.library.audio.map((a) => [a.label, `use the ${a.label} soundtrack`]));
     }
     if (audio.length && /^(?:use|play|pick|choose|try)\s/i.test(s) && !this.findImage(rest)) { const hit = this.findAudio(rest); if (hit) return this.setAll(audio, LIBRARY_BASE + hit.src, hit.label); }
     const mark = this.model.slots.find((x) => x.id === 'logo' && x.type === 'image');
@@ -1210,9 +1274,9 @@ class Run {
       if (!hit) continue;
       const ref = without(a, b).filter((w) => !filler.test(w)).join(' ').replace(/^(?:in|on|for|at)\s*/i, '').trim();
       if (/(?:^|\s)and\s(?!.*\d)/i.test(ref)) return null;
-      const r = ref ? this.resolve(ref, { pool: images }) : { slots: images };
+      const own = images.filter((x) => this.inFocus(x)), r = ref ? this.resolve(ref, { pool: images }) : { slots: own.length === 1 && !this.scope ? own : images };
       if (r.slots.length === 1 || (r.slots.length && ref)) return this.assign(r.slots, parts.slice(a, b).join(' '), clause);
-      return r.message || !ref ? this.fail('ask', `where should the ${hit.label} picture go, for example ${q(`use the ${hit.label} for ${this.the(images[0])}`, 70)}`) : null;
+      return r.message || !ref ? this.ask(`where should the ${hit.label} picture go, for example ${q(`use the ${hit.label} for ${this.the(images[0])}`, 70)}`, () => this.focusFirst(r.options ?? images).map((x) => [this.name(x), `use the ${hit.label} for ${this.the(x)}`])) : null;
     }
     return null;
   }
@@ -1224,7 +1288,7 @@ class Run {
     for (let i = Math.min(parts.length - 1, 8); i > 0; i--) {
       if (/^(?:of|for|in|on|from|and)$/i.test(parts[i - 1])) continue;
       const value = parts.slice(i).join(' '), r = this.resolve(parts.slice(0, i).join(' ')), quoted = this.isQuoted(value), money = MONEY.exec(value.replace(/[.!]$/, ''));
-      if (v && r.first?.type === 'text' && (quoted || /^\p{Lu}/u.test(value))) doubt = this.which(r, clause, parts.slice(0, i).join(' '));
+      if (v && r.first?.type === 'text' && (quoted || /^\p{Lu}/u.test(value))) doubt = [this.which(r, clause, parts.slice(0, i).join(' ')), this.options(r, clause)];
       if (!r.slots.length) continue;
       if (r.scopeOnly) return quoted || money?.[1] || money?.[3] || /^(call|name|rename)$/.test(v) ? this.assignScope(r, value, v, '', clause) : null;
       if (r.slots[0].type === 'color' || r.slots[0].type === 'number') return null;
@@ -1235,14 +1299,14 @@ class Run {
       this.free = !quoted;
       return this.assign(r.slots, value, clause);
     }
-    return doubt ? this.fail('ask', doubt) : null;
+    return doubt ? this.ask(...doubt) : null;
   }
 
   letterCase(clause) {
     const a = /^(?:make |put |set |turn |change |convert |write |have |show )?(.+?)\s+(?:in |to |into |all )*(all caps|all capitals|uppercase|upper case|(?:capital|block|upper case) letters|capitals|caps|lowercase|lower case|title case)[.!]*$/i.exec(clause), b = /^(uppercase|capitali[sz]e|lowercase)\s+(.+?)[.!]*$/i.exec(clause);
     if (!a && !b) return null;
     const [ref, how] = b ? [b[2], b[1].toLowerCase()] : [a[1].replace(/\s+(?:(?:should|must|needs? to|has to) be|is|are|to be)(?: (?:in|all))*$/i, ''), a[2].toLowerCase()], r = this.resolve(ref, { types: ['text'], every: true });
-    if (!r.slots.length || r.scopeOnly) return r.message ? this.fail('ask', r.message) : null;
+    if (!r.slots.length || r.scopeOnly) return r.message ? this.ask(r.message, this.options(r, clause)) : null;
     const asked = /\b(title|headline|heading|header|text)s?$/i.exec(ref)?.[1].toLowerCase();
     const f = /^title|^capitali/.test(how) ? (s) => s.toLowerCase().replace(/(^|\s)\p{L}/gu, (x) => x.toUpperCase()) : /lower/.test(how) ? (s) => s.toLowerCase() : (s) => s.toUpperCase();
     return this.apply(r.slots.map((slot) => ({ slot, value: f(String(this.work[slot.id])) })), { broad: r.slots.length > 1, say: (c) => `${this.each(c, asked)} ${this.labels(c.map((x) => x.slot)).length > 1 ? (/^title|^capitali/.test(how) ? 'in title case' : /lower/.test(how) ? 'in lower case' : 'in capitals') : q(c[0].value)}` });
@@ -1282,7 +1346,7 @@ class Run {
   // Things the product does not do, said plainly.
   cannot(s) {
     const music = this.model.slots.some((x) => x.type === 'audio') && this.library.audio.length > 0, has = (re) => re.test(s) && !this.findText(re.exec(s)[0]).length;
-    if (has(/\b(?:voices?|voice ?overs?|narrat\w*|(?:british|american|foreign|different|\w+ish) accent|speech|spoken|speak\w*|dubb?\w*|lip ?sync\w*)\b/)) return `I cannot change or add a voice${music ? ', but you can change the music' : ''}`;
+    if (has(/\b(?:voices?|voice ?overs?|narrat\w*|(?:british|american|foreign|different|\w+ish) accent|speech|dubb(?:ed|ing)|dub|lip ?sync\w*)\b|\b(?:make|let|have)\b.*\b(?:speak|talk|say it)(?:ing)?\b/)) return `I cannot change or add a voice${music ? ', but you can change the music' : ''}`;
     if (has(/\b(?:closed captions?|captions?|subtitles? track)\b/)) return 'I cannot add captions, but you can change the text on screen';
     if (has(/\b(?:footage|trim|crop\w*|rotate|flip|mirror|zoom\w*|pan|retouch|slow ?motion|slow ?mo|rewind|splice|camera)\b/)) return 'I cannot edit footage, but you can choose another picture';
     if (has(/\b(?:effects?|fx|shadows?|glow\w*|sparkl\w*|glitter\w*|confetti|fireworks?|particles?|filters?|glitch\w*|explo[ds]\w*|neon|gradients?|3d|emojis?|stickers?|monochrome|gr[ea]yscale|sepia|blur\w*|snow\w*|flames?|smoke|opacity|see through|rainbow)\b/)) return 'I cannot add effects, but you can change words, colours and pictures';
@@ -1301,7 +1365,7 @@ class Run {
     if (brand && this.model.slots.some((x) => x.id === 'logo')) return no('the company name is part of the logo picture, so upload your own logo');
     if (brand && this.library.brands.length) return no(`I have no brand called ${q(cap(brand[1]))}, only ${list(this.library.brands.map((b) => b.name), 'or')}`);
     if (/\b\d{1,2}\s*[:x]\s*\d{1,2}\b|\b(?:4k|ultrawide|cinemascope)\b/.test(s)) return no(`that format is not available, only ${list((this.manifest.formats ?? Object.keys(FORMAT_NAMES)).map((f) => FORMAT_NAMES[f]), 'or')}`);
-    if (/\b(?:instagram|insta|ig|facebook|linkedin|social media)\b/.test(s) && s.length < 50) return this.fail('ask', 'would you like vertical for stories or square for posts');
+    if (/\b(?:instagram|insta|ig|facebook|linkedin|social media)\b/.test(s) && s.length < 50) return this.ask('would you like vertical for stories or square for posts', () => this.formats());
     if (/\bfonts?\b|\btypeface\b|\b(?:bold|italics?)$/.test(s)) return no(`the font is part of the design, but you can say ${q(this.sizeExample(), 60)}`);
     if (/\b(?:volume|louder|quieter)\b/.test(s)) return no('I cannot change the volume, but you can say “no music”');
     if (/\b(?:faster|slower|speed|duration|\d+ ?s|seconds?|animations?|animate|transitions?)\b/.test(s)) return no('timing and movement are part of the design, but you can change words, colours and pictures');
@@ -1348,9 +1412,15 @@ class Run {
   reword(c) {
     c = c.replace(/((?:[$€£¥₹]\s*)?\d[\d.,]*(?:\s*(?:dollars|euros|pounds|yen|rupees))?)\s+instead of\s+[$€£¥₹]?\s*\d[\d.,]*(?:\s*(?:dollars|euros|pounds|yen|rupees))?[.!]*$/i, '$1');
     c = c.replace(/^(?:what if|how about(?: if)?|what about|maybe|perhaps|imagine(?: if)?)\s+([^\uE000]+?)\s+(?:was|were|is|are|became|turned|went)\s+(.+?)[?.!]*$/i, 'make $1 $2').replace(/^(?:what if|how about|what about|maybe|perhaps)\s+([^\uE000]+?)\?*$/i, '$1');
+    // "Give the speaker a new role: Chief Engineer".
+    const gift = /^give\s+(?:(?:the|our|my)\s+)?([^\uE000]+?)\s+(?:a|an|the)\s+(?:(?:new|different|better)\s+)?([^\uE000:,]+?)(\s*[:=]\s*|,\s+|\s+(?:of|called|saying|reading)\s+|\s+)(\S.*)$/iu.exec(c);
+    if (gift && (/[:=]|\w/.test(gift[3]) || this.isQuoted(gift[4]) || /^(?:\p{Lu}|[$€£¥₹]?\d)/u.test(gift[4]))) {
+      const field = [`${gift[1]} ${gift[2]}`, gift[2]].find((x, i) => { const r = this.resolve(x); return r.slots.length === 1 && r.slots[0].type === 'text' && (!i || !r.slots[0].kind); });
+      if (field) return `change the ${field} to ${gift[4]}`;
+    }
     const isColor = (ref) => this.resolve(ref, { types: ['color'], every: true }).slots.length > 0;
     const flipped = { small: 'bigger', big: 'smaller', large: 'smaller', bright: 'darker', light: 'darker', dark: 'lighter' };
-    c = c.replace(/^(.{3,60}?)\s+(?:is|are|looks?)\s+(?:(a bit|a little|much|way|far)\s+)?too\s+(small|big|large|bright|light|dark)[.!]*$/i, (all, what, how, word) => (/\s(?:to|into|as|say|read)\s|:/i.test(what) ? all : `make ${what} ${how ?? ''} ${flipped[word.toLowerCase()]}`))
+    c = c.replace(/^(.{2,60}?)\s+(?:is|are|looks?)\s+(?:(a bit|a little|much|way|far)\s+)?too\s+(small|big|large|bright|light|dark)[.!]*$/i, (all, what, how, word) => (/\s(?:to|into|as|say|read)\s|:/i.test(what) ? all : `make ${what} ${how ?? ''} ${flipped[word.toLowerCase()]}`))
       .replace(/^(?:can|could|should)\s+(.{3,60}?)\s+be\s+(.+?)\??$/i, 'make $1 $2').replace(/^(?:use|show|have|put|i want|i need)\s+([^\uE000]+?)\s+(?:instead|in place) of\s+([^\uE000]+?)[.!]*$/i, 'replace $2 with $1');
     const mixed = /^(?:(?:make|turn|give|set)\s+)?([^\uE000]+?)\s+(?:(?:to|into|in|be)\s+)?a\s+(?:gradient|blend|fade)\s+(?:from\s+|of\s+)?(.+?)\s+(?:to|and|into)\s+(.+?)[.!]*$/i.exec(c);
     if (mixed && isColor(mixed[1]) && parseColor(mixed[2]) && parseColor(mixed[3])) c = `${mixed[1]} = ${mixed[2]} and ${mixed[3]}`;
@@ -1385,7 +1455,7 @@ class Run {
       const typo = !Object.hasOwn(COLORS, first) && VERBS.find((v) => v.length > 3 && v !== 'call' && distance(first, v, 1) <= 1);
       if (typo) c = typo + c.slice(first.length);
     }
-    if (/^(?:hello|hi|hey|help|help me|thanks?|thank you|thx|cheers|what (?:can|do) (?:you|i) .*|how does this work|what is this)[\s.!?]*$/i.test(c)) return this.fail('ask', `ask for new words, prices, colours, pictures, music, sizes, languages or formats, for example ${q(this.example(), 90)}`);
+    if (/^(?:hello|hi|hey|help|help me|thanks?|thank you|thx|cheers|what (?:can|do) (?:you|i) .*|how does this work|what is this)[\s.!?]*$/i.test(c)) return this.ask(`ask for new words, prices, colours, pictures, music, sizes, languages or formats, for example ${q(this.example(), 90)}`, () => suggestions(this.manifest).map((x) => [x, x]));
     const dislike = /^i (?:do not|don['’]?t|didn['’]?t|hate|dislike) ?(?:really )?(?:like )?(.+?)[.!]*$/i.exec(c), about = dislike && this.resolve(dislike[1], { loose: true }).slots;
     if (about?.length) { this.last = about; this.waiting = true; return true; }
     c = this.reword(c);
@@ -1501,8 +1571,8 @@ class Run {
   finish() {
     if (this.pending) this.unknown(this.pending);
     const alone = this.action && !this.done.length && !this.problems.length;
-    if (alone) return { result: { values: {}, action: this.action, reply: this.action === 'undo' ? 'Undoing the last change.' : 'Redoing the last change.', understood: true }, certain: true, translate: null, left: [] };
-    if (this.action) this.fail('ask', `${this.action} works on its own, so say just ${q(this.action)}`);
+    if (alone) return { result: { values: {}, action: this.action, reply: this.action === 'undo' ? 'Undoing the last change.' : 'Redoing the last change.', understood: true }, clean: true, certain: true, translate: null, left: [] };
+    if (this.action) this.ask(`${this.action} works on its own, so say just ${q(this.action)}`, () => [[this.action, this.action]]);
     const values = {}, facets = {}, said = [];
     for (const s of this.model.slots) if (!s.locked && String(this.work[s.id]) !== String(this.start[s.id])) values[s.id] = this.work[s.id];
     for (const k of ['format', 'locale', 'brand']) if (this[k] && this[k] !== this[`${k}0`]) facets[k] = this[k];
@@ -1516,12 +1586,12 @@ class Run {
     if (changed && !said.length) said.push(count > 1 ? `${count} fields are now different` : 'one field is now different');
     const settled = this.problems.length > 0 && this.problems.every((p) => ['locked', 'same', 'kept'].includes(p.type));
     const weight = { locked: 0, conflict: 1, ask: 2, unsupported: 3, missing: 3, unknown: 4, same: 5, kept: 5 };
-    const issue = this.problems.filter((p) => !changed || weight[p.type] < 5).sort((a, b) => weight[a.type] - weight[b.type])[0]?.message;
+    const issue = this.problems.filter((p) => !changed || weight[p.type] < 5).sort((a, b) => weight[a.type] - weight[b.type])[0], message = issue?.message;
     let main = said.length > 3 ? `${said.slice(0, 2).join(', ')} and ${said.length - 2} more changes are in` : list(said);
-    if (main.length + (issue?.length ?? 0) > 240) main = said.length > 1 ? `${said.length} changes are in` : short(main, 100);
-    const body = !changed ? issue ?? 'nothing was changed' : issue ? `${main}, but ${issue}` : main;
+    if (main.length + (message?.length ?? 0) > 240) main = said.length > 1 ? `${said.length} changes are in` : short(main, 100);
+    const body = !changed ? message ?? 'nothing was changed' : message ? `${main}, but ${message}` : main;
     const reply = `${cap(body)}${!changed && /^(?:which|what|where|would|by how much)\b/.test(body) ? '?' : '.'}`.replace(/\s*\u2014\s*/g, ', ').replace(/\s+/g, ' ');
-    return { result: { values, ...facets, reply, understood: changed || settled }, certain: this.certain, translate: this.translate?.slots.length ? this.translate : null, left: this.left };
+    return { result: { values, ...facets, ...this.offer(issue?.choices, values, facets), reply, understood: changed || settled }, clean: this.problems.every((p) => p.type === 'same' || p.type === 'kept'), certain: this.certain, translate: this.translate?.slots.length ? this.translate : null, left: this.left };
   }
 }
 const SEPARATOR_TEST = new RegExp(SEPARATOR.source, 'i');
@@ -1530,14 +1600,12 @@ const SEPARATOR_TEST = new RegExp(SEPARATOR.source, 'i');
 // `left`: those parts as typed, and `translate`: { locale, slots } when the language changed but some wording stayed.
 export function parse(prompt, ctx) {
   const run = new Run(ctx), text = typeof prompt === 'string' ? prompt : '';
-  if (!text.trim()) run.fail('ask', `what would you like to change, for example ${q(run.example(), 90)}`);
+  if (!text.trim()) run.ask(`what would you like to change, for example ${q(run.example(), 90)}`, () => suggestions(run.manifest).map((x) => [x, x]));
   else if (text.length > MAX_PROMPT) run.fail('unsupported', 'that is too long, try a shorter request');
   else run.run(text);
   return run.finish();
 }
 
-// -> { values, format?, locale?, brand?, reply, understood }. `values` holds only the slots that change.
-// `understood` is false when nothing was changed because the request was unclear or not possible.
 export function interpret(prompt, ctx) { return parse(prompt, ctx).result; }
 
 // Turns ready-made changes into the same shape and wording as interpret.

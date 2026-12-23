@@ -471,11 +471,16 @@ test('random word salad never breaks the rules', () => {
     }
     for (const { manifest, presets: own } of i % 8 ? [] : shipped) {
       const state = { values: {}, format: '16x9', locale: 'en-US' }, out = interpret(p, { manifest, library: realLibrary, presets: own, ...state });
-      try { invariants(manifest, out, state); } catch (e) { e.message = `${manifest.id}: ${p}\n${JSON.stringify(out)}\n${e.message}`; throw e; }
+      try {
+        invariants(manifest, out, state);
+        for (const c of out.choices ?? []) { const { action, ...r } = interpret(c.prompt, { manifest, library: realLibrary, presets: own, ...state, format: out.format ?? state.format, locale: out.locale ?? state.locale, values: out.values }); assert.ok(r.understood && !r.choices, `${c.prompt} -> ${r.reply}`); }
+      } catch (e) { e.message = `${manifest.id}: ${p}\n${JSON.stringify(out)}\n${e.message}`; throw e; }
     }
   }
 });
 
+// Default values of the shipped templates, so a new palette does not break these tests.
+const shippedDefault = (id, slot) => JSON.parse(readFileSync(new URL(`../templates/${id}/manifest.json`, import.meta.url), 'utf8')).slots.find((x) => x.id === slot).default.toLowerCase();
 // Requests against the shipped templates. They name slots, never default wording.
 const up = (v) => v > 100, down = (v) => v < 100, any = (v) => typeof v === 'string';
 const heads = (...n) => n.flatMap((i) => [`scene${i}.line1`, `scene${i}.line2`]), nine = [1, 2, 3, 4, 5, 6, 7, 8, 9];
@@ -501,8 +506,8 @@ const REAL = {
     ['dial the titles back a notch', all(titleSizes, 95)],
     ['tone down the background', { background1: any, background2: any }, { re: /softer/ }],
     ['bump up the price', {}, { re: /how much/i }],
-    ['make the price tag the same colour as the background', { tag1: '#61d3cf' }, { re: /product background/ }],
-    ['make the title match the price tag', { text1: '#e74071' }],
+    ['make the price tag the same colour as the background', { tag1: shippedDefault('product-promo', 'background1') }, { re: /product background/ }],
+    ['make the title match the price tag', { text1: shippedDefault('product-promo', 'tag1') }],
     ['change wireless to wired', { 'product1.title': 'WIRED\nHEADPHONES' }],
     ['change "wireless" to "Wired"', { 'product1.title': 'Wired\nHEADPHONES' }],
     ['in german for instagram reels', null, { format: '9x16', locale: 'de-DE' }],
@@ -528,6 +533,7 @@ const REAL = {
     ['switch the main colour to #0044ff', { background1: blue, background2: '#0044ff' }], ['change headphones to earbuds', { 'product1.title': 'WIRELESS\nEARBUDS' }],
     ['the logo should be bigger', { 'logo.scale': up }], ['what if we had more products?', {}], ['the bubble is fine', {}], ['change headphones to something better', {}],
     ['change the headphones to red', {}], ['the logo should be clearer', {}],
+    ['give the speaker a new title: Echo', { 'product2.title': 'Echo' }], ['give the speaker a new price: $99', { 'product2.price': '$99' }], ['make the speaker bigger', { 'product2.image.scale': up }], ['add a voice-over', {}, { re: /cannot .*voice/ }],
     ['make product 3 cheaper', {}, { re: /how much/i }],
     ['make the opening background black', {}, { re: /locked/i }],
     ['make product 2 picture smaller', { 'product2.image.scale': down }],
@@ -565,10 +571,10 @@ const REAL = {
     ['use orange for the boxes', { panelStart: orange, panelEnd: orange }], ['make it widescreen again', {}, { re: /already landscape/ }],
     ['revenue should say 500 million', {}, { re: /appears in .*change €412 million to €500 million/ }], ['rename the company to Acme', {}, { re: /upload your own logo/ }],
     ['the logo should be bigger', {}, { re: /size of the logo is fixed by the design/ }], ['revenue is important', {}], ['the boxes are nice', {}], ['what year is it?', {}],
-    ['swap the panel colours', { panelStart: '#3741cb', panelEnd: '#890784' }], ['less purple more blue', {}], ['white text please', {}],
+    ['swap the panel colours', { panelStart: shippedDefault('corporate-slideshow', 'panelEnd'), panelEnd: shippedDefault('corporate-slideshow', 'panelStart') }], ['less purple more blue', {}], ['white text please', {}],
     ['make the panel dark green', { panelStart: '#104f27', panelEnd: green }],
     ['change steady growth to strong finish', { 'scene1.line1': 'STRONG', 'scene1.line2': 'FINISH' }],
-    ['make the tint match the left panel', { tint: '#890784' }],
+    ['make the tint match the left panel', { tint: shippedDefault('corporate-slideshow', 'panelStart') }],
     ['put Ana Ruiz, Head of Design', {}],
   ],
   'lower-third': [
@@ -586,8 +592,10 @@ const REAL = {
     ['change it to Ana Ruiz - Head of Sales, EMEA and make it vertical', { name: 'Ana Ruiz', role: 'Head of Sales, EMEA' }, { format: '9x16' }],
     ['put "ana ruiz" and "boss of it"', { name: 'ana ruiz', role: 'boss of it' }],
     ['this is Ana Ruiz, our new Head of People', { name: 'Ana Ruiz', role: 'Head of People' }], ['use an angled style', { skew: 1 }],
-    ['swap the colours of the two bars', { box1: '#4a95eb', box2: '#ffffff' }], ['put a photo of the lab behind it', { background: scene('lab') }],
+    ['swap the colours of the two bars', { box1: shippedDefault('lower-third', 'box2'), box2: shippedDefault('lower-third', 'box1') }], ['put a photo of the lab behind it', { background: scene('lab') }],
     ['the name should be in capital letters', { name: (v) => v === v.toUpperCase() }], ['the name should be in the middle', {}], ['capital letters are hard to read', {}],
+    ['give the speaker a new role: Chief Engineer', { role: 'Chief Engineer' }], ['give the speaker the title Chief Engineer', { role: 'Chief Engineer' }], ["change the speaker's role to Pilot", { role: 'Pilot' }],
+    ['change the speaker to Ana Ruiz', { name: 'Ana Ruiz' }], ['change the role to Voice Coach', { role: 'Voice Coach' }], ['give the speaker a different voice', {}, { re: /cannot .*voice/ }], ['make the speaker talk', {}, { re: /cannot .*voice/ }],
     ['Use Bold Colours', {}], ['Good morning, Team', {}], ['use Ana Ruiz', { name: 'Ana Ruiz' }],
     ['put Ana Ruiz, make it bigger', { name: 'Ana Ruiz', 'name.scale': up }],
     ['make the bars dark green', { box1: green, box2: '#104f27' }],
@@ -688,6 +696,12 @@ test('model answers are checked and failures fall back to the rules', async (t) 
     const a = await ask({ set: {} }, 'undo that'), b = await ask({ set: {} }, 'make the voice deeper');
     assert.equal(a.sent, null); assert.equal(a.out.action, 'undo'); assert.equal(b.sent, null); assert.match(b.out.reply, /cannot/);
   });
+  await t.test('focus and choices pass through', async () => {
+    const which = await ask({ set: {} }, 'change the title to Summer Sale'), open = await ask({ set: {} }, 'change the title to Summer Sale', { focus: 'Product 2' }), told = await ask({ set: {} }, 'make the title more exciting', { focus: 'Product 2' });
+    assert.equal(which.sent, null); assert.equal(which.out.choices.length, 4);
+    assert.deepEqual(open.out.values, { 'product2.title': 'Summer Sale' });
+    assert.equal(JSON.parse(told.sent.input).now.open, 'Product 2');
+  });
   const nothing = { 'a locked slot': { watermark: '#000000' }, 'an unknown slot': { 'product9.title': 'x', __proto__: { a: 1 } }, 'a bad colour': { background1: 'url(x)' }, 'a foreign picture': { 'product1.image': 'https://evil.example/x.png' }, 'a local path': { 'product1.image': '../../../etc/passwd' }, 'a wrong type': { 'product1.title': 5, 'product1.title.scale': '120' }, 'a size out of range': { 'product1.title.scale': 900 }, 'an empty required line': { legal: '' }, 'an unasked legal change': { legal: 'No terms.' }, 'an invented number': { 'product1.title': 'Now with 90 hours' }, 'an endless text': { 'product1.title': 'x'.repeat(400) }, 'a list instead of an object': ['x'] };
   for (const [name, set] of Object.entries(nothing)) await t.test(`${name} is dropped`, async () => { const { out, sent } = await ask({ set }); assert.ok(sent); assert.deepEqual(out.values, {}); assert.equal(out.understood, false); });
   await t.test('good parts survive bad ones, and the reply says so', async () => {
@@ -733,6 +747,78 @@ test('a two-tone area never ends up in one tone', () => {
     assert.ok(a > b, `${name}: the lighter side stays lighter`);
     assert.ok((a + .05) / (b + .05) >= 2, `${name}: ${JSON.stringify(out.values)}`);
   }
+});
+
+// Shipped templates by short name.
+const SHIPPED = Object.fromEntries([['P', 'product-promo'], ['S', 'corporate-slideshow'], ['L', 'lower-third'], ['B', 'stub']].map(([k, id]) => { const at = (f) => { try { return JSON.parse(readFileSync(new URL(`../templates/${id}/${f}.json`, import.meta.url), 'utf8')); } catch { return undefined; } }; return [k, { manifest: at('manifest'), presets: at('presets') }]; }));
+const asks = (key, prompt, { focus, ...start } = {}) => {
+  const { manifest, presets: own } = SHIPPED[key], state = { values: {}, format: '16x9', locale: 'en-US', ...start }, out = interpret(prompt, { manifest, library: realLibrary, presets: own, focus, ...state });
+  invariants(manifest, out, state);
+  return { out, state };
+};
+// Every choice, sent after the answer that offered it has been applied, changes something and asks nothing.
+function roundTrip(key, prompt, start) {
+  const { out, state } = asks(key, prompt, start), show = `${prompt} -> ${JSON.stringify(out)}`;
+  assert.ok(out.choices?.length > 0 && out.choices.length <= 6, show);
+  assert.equal(new Set(out.choices.map((c) => c.label)).size, out.choices.length, show);
+  const next = { values: { ...state.values, ...out.values }, format: out.format ?? state.format, locale: out.locale ?? state.locale };
+  for (const c of out.choices) for (const focus of [undefined, start?.focus, SHIPPED[key].manifest.groups?.[1]?.label]) {
+    const { out: r } = asks(key, c.prompt, { ...next, focus }), told = `${show} -> ${c.prompt} -> ${JSON.stringify(r)}`;
+    assert.ok(c.label && r.understood && !r.choices && !/\?$|, but |did not understand/.test(r.reply), told);
+    assert.ok(r.action || r.format || r.locale || r.brand || Object.keys(r.values).length, told);
+  }
+  return out;
+}
+
+const QUESTIONS = {
+  'which field, new text': [['P', 'change the title to Summer Sale'], ['P', 'change the title to "Say "hi" now"'], ['P', 'make the title Aria'], ['P', 'put "Hot" as the title'], ['S', 'change the headline to Big News'], ['S', 'change the picture to the lab'], ['P', 'change the price to $99'], ['P', 'replace the subtitle with Sale']],
+  'which field, removing': [['P', 'remove the subtitle'], ['P', 'remove the text'], ['S', 'remove the text']],
+  'which field, resetting': [['P', 'reset the subtitle', { values: { 'product1.subtitle': 'a', 'product3.subtitle': 'b' } }]],
+  'which part of a product or scene': [['P', 'change product 2 to something'], ['P', 'change product 2 to echo'], ['P', 'change the headphones to red'], ['S', 'change scene 4 to something']],
+  'which size': [['P', 'make product 2 bigger'], ['P', 'make it 20% bigger'], ['P', 'bigger'], ['S', 'make scene 2 smaller'], ['S', 'it is too big']],
+  'what should it be': [['P', 'change product 1 title'], ['P', 'change the title'], ['P', 'change product 1 price'], ['P', 'change the logo'], ['P', 'change the music'], ['P', 'change product 1 picture'], ['P', 'change the legal line'], ['P', 'change the price tag'], ['S', 'change the opener picture'], ['L', 'change the role'], ['L', 'change the name'], ['L', 'change the background'], ['B', 'change the accent'], ['B', 'change the headline']],
+  'which price': [['P', 'take 10% off'], ['P', 'lower the price by $5'], ['P', 'bump up the price by 10%'], ['P', 'set the prices to $99 and $89']],
+  'by how much': [['P', 'make product 3 cheaper'], ['P', 'make it more expensive'], ['P', 'bump up the price'], ['P', 'reduce all prices']],
+  'which colour': [['P', 'make it blue'], ['P', 'make the red background blue'], ['S', 'make everything green'], ['L', 'make it blue'], ['B', 'make it teal']],
+  'words or colour': [['B', 'change the headline to red'], ['P', 'change the legal line to red']],
+  'which music': [['P', 'use some music'], ['S', 'add music'], ['L', 'add some music']],
+  'where should the picture go': [['P', 'use the watch'], ['S', 'use the lab picture']],
+  'which format': [['P', 'for instagram'], ['P', 'german for instagram'], ['L', 'make an instagram version']],
+  'which year': [['S', 'make the year 2030', { values: { 'opener.title': 'FROM 2025 TO 2026', 'scene1.line1': 'SINCE 1999' } }]],
+  'what to replace': [['S', 'revenue should say 500 million'], ['S', 'revenue should be 9']],
+  'what should the word become': [['P', 'replace "wireless" with ""']],
+  'the word or the picture': [['S', 'replace office with lab', { values: { 'scene1.body': 'Our office is open', 'scene5.image': scene('office'), 'scene2.image': scene('office') } }]],
+  'undo with something else': [['P', 'undo and make it square'], ['L', 'make it bigger and redo']],
+  'help': [['P', 'hello'], ['S', ''], ['L', 'help'], ['B', 'what can you do']],
+};
+for (const [type, list] of Object.entries(QUESTIONS)) test(`choices work when sent: ${type}`, () => { for (const [key, prompt, start] of list) roundTrip(key, prompt, start); });
+test('no question means no choices', () => {
+  for (const p of ['make the title smaller', 'make it vertical', 'wibble', 'make the voice deeper', 'undo', 'make the opening background black']) assert.equal(asks('P', p).out.choices, undefined, p);
+});
+
+test('focus settles which field is meant', () => {
+  const at = (key, focus, prompt) => asks(key, prompt, { focus }).out, ids = (o) => Object.keys(o.values).sort();
+  for (const focus of ['Product 2', 'product2', ' product 2 ']) assert.deepEqual(at('P', focus, 'change the title to Summer Sale').values, { 'product2.title': 'Summer Sale' });
+  assert.deepEqual(at('S', 'Scene 3', 'change the text to We grow').values, { 'scene3.body': 'We grow' });
+  assert.deepEqual(at('S', 'Scene 3', 'change the title to Hello World').values, { 'scene3.line1': 'Hello', 'scene3.line2': 'World' });
+  assert.deepEqual(at('S', 'Closing', 'change the picture to the lab').values, { 'end.image': scene('lab') });
+  assert.deepEqual(at('S', 'Scene 2', 'remove the text').values, { 'scene2.body': '' });
+  assert.deepEqual(ids(at('P', 'Product 2', 'make the title smaller')), ['product2.title.scale']);
+  assert.deepEqual(at('P', 'Product 2', 'use the watch').values, { 'product2.image': product('watch') });
+  assert.deepEqual(ids(at('P', 'Product 2', 'remove the subtitle')), ['product2.subtitle']);
+  // An explicit mention wins.
+  assert.deepEqual(ids(at('P', 'Product 2', 'change the title to Summer Sale for product 1')), ['product1.title']);
+  assert.deepEqual(ids(at('P', 'Product 2', 'change the title of product 4 to X Ray')), ['product4.title']);
+  assert.deepEqual(ids(at('P', 'Product 2', 'change the third title to X Ray')), ['product3.title']);
+  assert.deepEqual(ids(at('P', 'Product 2', 'change the laptop title to X Ray')), ['product4.title']);
+  assert.deepEqual(ids(at('P', 'Product 2', 'in product 3, change the title to X Ray')), ['product3.title']);
+  assert.deepEqual(ids(at('S', 'Scene 2', 'change scene 5 text to Hi and the picture to the lab')), ['scene5.body', 'scene5.image']);
+  assert.deepEqual(ids(at('S', 'Scene 3', 'change the opening title to Hello')), ['opener.title']);
+  assert.equal(ids(at('P', 'Product 2', 'make all titles smaller')).length, 4);
+  assert.equal(ids(at('P', 'Product 2', 'make the titles smaller')).length, 4);
+  assert.deepEqual(ids(at('P', 'Product 2', 'make the background navy')), ['background1', 'background2']);
+  // Groups without repeated fields, unknown names and odd values keep the question.
+  for (const focus of [undefined, null, '', 'Brand and legal', 'Product 9', 7, {}, []]) assert.match(at('P', focus, 'change the title to Summer Sale').reply, /^Which title/);
 });
 
 test('long requests are read quickly', () => {

@@ -115,6 +115,114 @@ for (const x of list) test(`${x.id}: opens, edits, switches everything and expor
   await page.click(button('Done')); clean();
 });
 
+describe('nothing is lost or said wrongly', () => {
+  const t = list.find((x) => x.id === 'lower-third'), toast = () => page.eval(() => document.querySelector('.toast')?.innerText ?? ''), hex = { css: '[data-slot=box1] .hex' }, sheetText = () => page.eval(() => document.querySelector('dialog[open]')?.innerText ?? '');
+  const begin = async (x = t, clear = true) => { page.reset(); site.missing.length = 0; await page.goto(url('web/')); if (clear) await page.eval(() => localStorage.clear()); return openTemplate(x); };
+  const doc = (id = t.id) => page.eval((k) => JSON.parse(localStorage[`restage.draft.${k}`]).doc, id), playing = () => page.eval(() => !!document.querySelector('.transport [aria-label=Pause]'));
+  const drop = (color) => page.eval(async (c) => {
+    const k = document.createElement('canvas'); k.width = 640; k.height = 360; const x = k.getContext('2d'); x.fillStyle = c; x.fillRect(0, 0, 640, 360);
+    const file = new File([await new Promise((ok) => k.toBlob(ok))], 'mine.png', { type: 'image/png' }), d = new DataTransfer(); d.items.add(file); document.querySelector('.stage-wrap').dispatchEvent(new DragEvent('drop', { dataTransfer: d, bubbles: true, cancelable: true }));
+  }, color);
+  const scrub = (v) => page.eval((s) => { const e = document.querySelector('.scrub'); e.value = s; e.dispatchEvent(new Event('input', { bubbles: true })); }, v);
+
+  test('a new brand keeps pictures and wording, and says which colours it replaced', async () => {
+    await begin(); await page.fill(box('Name'), 'Ada Quill'); await drop('#d41fd0'); await page.waitFor("!!document.querySelector('[data-slot=background] .name')?.textContent.includes('mine')", { what: 'the dropped picture' });
+    await group('Colours'); await page.fill(hex, '#ff0000'); await page.press('Tab'); await picture(); const before = await doc(); assert.equal(before['e:box1'], '#ff0000');
+    await pick(/^Brand/, 'Ortavo'); const after = await doc(); assert.equal(after['e:background'], before['e:background']); assert.equal(after['e:name'], 'Ada Quill'); assert.equal(after['e:box1'], undefined);
+    assert.match(await toast(), /replaced your Name bar\..*Your pictures stayed/s); await shot('20-brand'); await page.click({ css: '.toast .btn' }); assert.deepEqual(await doc(), before);
+    await page.click(button(/^Brand/)); await page.find({ role: 'menuitemradio', name: 'Template default' }); await page.press('Escape'); clean();
+  });
+  test('all brands exports the version on screen as it is', async () => {
+    await begin(); await pick(/^Brand/, 'Ortavo'); await group('Colours'); await page.fill(hex, '#ff0000'); await page.press('Tab'); await picture(); const file = async (name) => { const n = browser.downloads.length; await page.click(button(name)); const d = await browser.download({ after: n }); return frame(d.path, Math.round(2.2 * inspect(d.path).fps), W, 180); };
+    await page.click(button('Export')); await page.find(button('Download'), { timeout: 60_000 }); const shown = await file('Download'); await page.click(button('Done'));
+    await page.click(button('More export choices')); await page.click({ role: 'menuitem', name: /^All brands/ }); await page.find(button('Download all'), { timeout: 120_000 });
+    const same = distance(await file('Download Ortavo'), shown), other = distance(await file('Download Numbrae'), shown); assert.ok(same < 0.5 && other > 2, `Ortavo differs by ${same}, Numbrae by ${other}`); await page.click(button('Done')); clean();
+  });
+  test('all languages names the wording that is still in English', async () => {
+    await begin(); await page.fill(box('Role'), 'Head of Signals'); await picture(); const all = async () => { await page.click(button('More export choices')); await page.click({ role: 'menuitem', name: /^All languages/ }); await page.find(button('Export anyway'), { timeout: 20_000 }); };
+    await all(); assert.match(await sheetText(), /still in English/); assert.equal((await sheetText()).match(/^(German|French|Spanish|Japanese|Arabic|Hindi): Role$/gm)?.length, 6); await shot('21-languages');
+    await page.click(button('Go and fix')); assert.match(await page.eval(() => document.querySelector('.choose').innerText), /German/); assert.equal(await page.eval(() => document.activeElement.closest('[data-slot]')?.dataset.slot), 'role');
+    await page.fill(box('Role'), 'Leitung Signale'); await all(); assert.doesNotMatch(await sheetText(), /German:/); await page.click(button('Export anyway')); await page.find(button('Download all'), { timeout: 150_000 });
+    assert.equal((await sheetText()).match(/Still in English: Role/g)?.length, 5); await page.click(button('Done')); clean();
+  });
+  test('opening a saved version can be undone, from the editor and from the gallery', async () => {
+    await begin(); const save = async () => { await page.click(button('Versions and history')); await page.fill(box('Version name'), 'V one'); await page.click(button('Save')); };
+    await page.fill(box('Name'), 'Version One'); await save(); await page.press('Escape'); await page.fill(box('Name'), 'Unsaved Work'); await page.fill(box('Role'), 'Also Unsaved'); await picture(); const mine = await doc();
+    await page.click(button('Versions and history')); await page.click(button(/^V one/)); assert.equal(await value(box('Name')), 'Version One'); assert.match(await toast(), /Opened V one/); await page.click({ css: '.cap [aria-label=Undo]' }); assert.deepEqual(await doc(), mine);
+    await page.goto(url('web/')); await page.click({ role: 'link', name: /V one/ }); await page.waitFor(`!!${SCREEN}`, { timeout: 25_000 }); await picture(); assert.equal(await value(box('Name')), 'Version One'); await page.click({ css: '.toast .btn' }); assert.deepEqual(await doc(), mine); clean();
+  });
+  test('a dropped picture goes to the scene on screen', async () => {
+    const x = list.find((y) => y.id === 'product-promo'); if (!x) return; await begin(x);
+    for (const [at, slot] of [[6.5, 'product2.image'], [15, 'product3.image'], [2, 'product1.image'], [20, 'product4.image']]) { await scrub(at); await sleep(150); const had = (await doc(x.id))[`e:${slot}`]; await drop('#22aa44'); await page.waitFor((k, h) => { const v = JSON.parse(localStorage['restage.draft.product-promo']).doc[`e:${k}`]; return v && v !== h; }, { args: [slot, had], what: `${slot} at ${at} s` }); }
+    assert.deepEqual(Object.keys(await doc(x.id)).filter((k) => k.startsWith('e:')).sort(), ['e:product1.image', 'e:product2.image', 'e:product3.image', 'e:product4.image']); clean();
+  });
+  test('Space plays after a choice or a scrub, and types a space in a field', async () => {
+    await begin(); const tap = async (what) => { await page.press('Space'); await sleep(150); assert.ok(await playing(), `Space does not play after ${what}`); await page.press('Space'); await sleep(100); assert.ok(!await playing(), `Space does not pause after ${what}`); };
+    await pick(/^Brand/, 'Ortavo'); await sleep(250); await tap('a brand'); await pick(/^Language/, /^German/); await sleep(250); await tap('a language'); await page.click({ role: 'radio', name: /Square/ }); await tap('a format'); await page.click({ css: '.scrub' }); await tap('scrubbing');
+    await page.click(box('Name')); await page.press('Space'); assert.ok(!await playing()); 
+    await page.eval(() => document.querySelector('.scrub').focus()); await page.press('Tab'); assert.equal(await page.eval(() => document.activeElement.getAttribute('aria-label')), 'Compare with the original'); await page.press('Space'); await page.find({ css: 'dialog[open]' }); assert.ok(!await playing(), 'a button reached with Tab keeps Space'); clean();
+  });
+  test('an undone colour stays undone', async () => { await begin(); await group('Colours'); const was = await value(hex); await page.click(hex); await page.press('Meta+a'); await page.type('#ff0000'); assert.equal((await doc())['e:box1'], '#ff0000'); await page.press('Meta+z'); assert.equal(await value(hex), was); await page.press('Tab'); assert.equal((await doc())['e:box1'], undefined); assert.equal(await value(hex), was); clean(); });
+  test('the moving line is on screen while it is edited', async () => { await begin(); await group('Colours'); await page.fill({ css: '[data-slot=stroke] .hex' }, '#00ff00'); await sleep(600); const at = await page.eval(() => Number(document.querySelector('.scrub').value)); assert.ok(Math.abs(at - 0.8) < 0.05, `${at} s`); const a = await picture(); await page.fill({ css: '[data-slot=stroke] .hex' }, '#ff0000'); assert.ok(distance(a, await picture()) > 0.02); clean(); });
+  test('full storage is said, and goes away once there is room', async () => {
+    await begin(); await page.eval(() => { window.__set = Storage.prototype.setItem; Storage.prototype.setItem = () => { throw new DOMException('full', 'QuotaExceededError'); }; }); await page.fill(box('Name'), 'Not Kept'); assert.match(await toast(), /not being saved/); assert.ok(await page.has({ css: '.notice[data-level=error]' })); await shot('22-full');
+    await page.eval(() => { Storage.prototype.setItem = window.__set; }); await page.fill(box('Name'), 'Kept'); assert.ok(!await page.has({ css: '.notice[data-level=error]' })); clean();
+  });
+  test('the keyboard goes into Checks and Versions', async () => {
+    await begin(); await page.fill(box('Name'), ''); await page.find(button('1 to fix'));
+    for (const css of ['.checks', '[aria-label="Versions and history"]']) { await page.eval(() => document.querySelector('.ask input').focus()); await page.press('Tab'); await page.eval((c) => document.querySelector(c).focus(), css); await page.press('Enter'); await page.waitFor("document.querySelector(':popover-open')?.contains(document.activeElement)", { what: `focus inside ${css}` }); assert.match(await page.eval(() => document.activeElement.tagName), /BUTTON|INPUT/); await page.press('Escape'); }
+    clean();
+  });
+  test('an empty required line stops the export, and the counts agree', async () => {
+    await begin(list.find((x) => x.id === 'product-promo') ?? t); const legal = list.some((x) => x.id === 'product-promo'); await group(legal ? 'Brand and legal' : 'Speaker'); await page.fill(box(legal ? 'Legal line' : 'Name'), ''); await page.find(button('1 to fix')); assert.deepEqual(await page.eval(() => [...document.querySelectorAll('.flag')].filter((e) => !e.hidden).map((e) => e.textContent)), ['1']);
+    await page.click(button('Export')); await page.find(button('Go and fix'), { timeout: 20_000 }); assert.match(await sheetText(), /is empty/); assert.ok(!await page.has(button('Export anyway'))); await shot('23-empty'); await page.click(button('Go and fix')); assert.match(await page.eval(() => document.activeElement.closest('[data-slot]')?.dataset.slot), /legal|name/); clean();
+  });
+  test('export works after the connection is lost', async () => {
+    await begin(); await group('Background and sound'); await page.click({ css: '[data-slot=music] .media' }); await page.click(button(/calm/i)); await picture(); await sleep(1500);
+    site.rules.push({ match: /./, status: 503 }); try { await page.click(button('Export')); await page.find(button('Download'), { timeout: 60_000 }); assert.deepEqual(page.problems(), []); await page.click(button('Done')); } finally { site.rules.length = 0; }
+  });
+  test('a request means the open scene, and otherwise asks which one', async () => {
+    const x = list.find((y) => y.id === 'product-promo'); if (!x) return; await begin(x); const ask = box('Tell it what to change'), edits = async () => Object.keys(await doc(x.id)).filter((k) => k.startsWith('e:'));
+    await group('Product 3'); await page.fill(ask, 'change the title to Tide Lamp'); await page.press('Enter'); await page.waitFor("document.querySelector('.reply')", { what: 'a reply' }); assert.deepEqual(await edits(), ['e:product3.title']);
+    await page.click(button('Undo')); await page.click(button(/^Product 3$/)); await page.fill(ask, 'change the title to Tide Lamp'); await page.press('Enter'); await page.find({ css: '.talk .idea' }); assert.deepEqual(await edits(), []); await shot('25-which');
+    const offered = await page.eval(() => [...document.querySelectorAll('.talk .idea')].map((e) => e.textContent)); assert.ok(offered.length >= 2, offered.join()); await page.click({ css: '.talk .idea', nth: 1 }); await sleep(400); assert.equal((await edits()).length, 1); clean();
+  });
+  test('no file names of the project itself are shown', () => { for (const x of list) assert.doesNotMatch(JSON.stringify(JSON.parse(fs.readFileSync(path.join(ROOT, `templates/${x.id}/manifest.json`), 'utf8')).source.notes), /\w\.(py|js|mjs|json|html)\b/); });
+});
+
+// The language model is on the local server, so these answer in its place on 127.0.0.1.
+describe('requests to the language model', () => {
+  const t = list.find((x) => x.id === 'lower-third'); let answer, asked, stopAi;
+  before(async () => {
+    const here = async (d) => {
+      if (d.method !== 'Fetch.requestPaused') return; const { requestId, request } = d.params, p = new URL(request.url).pathname, json = (o, code = 200) => page.cdp('Fetch.fulfillRequest', { requestId, responseCode: code, responseHeaders: [{ name: 'content-type', value: 'application/json' }, { name: 'x-restage-api', value: '1' }], body: Buffer.from(JSON.stringify(o)).toString('base64') }).catch(() => {});
+      if (p.endsWith('/api/health')) return json({ ok: true, ai: true, render: false, originals: [] });
+      if (p.endsWith('/api/interpret')) { const b = JSON.parse(request.postData); asked.push(b); const a = answer(b); await sleep(a.wait ?? 0); return json(a.body); }
+      if (request.method === 'HEAD') return json({});
+      return page.cdp('Fetch.continueRequest', { requestId });
+    };
+    browser.handlers.add(here); await page.cdp('Fetch.enable', { patterns: [{ urlPattern: '*/api/*' }, { urlPattern: '*/restage/web/*' }] }); stopAi = async () => { browser.handlers.delete(here); await page.cdp('Fetch.disable'); };
+  });
+  after(() => stopAi?.());
+  const ask = box('Tell it what to change'), replyText = () => page.eval(() => document.querySelector('.reply p')?.textContent ?? '');
+  const begin = async () => { asked = []; page.reset(); await page.goto(site.url('web/')); await page.eval(() => localStorage.clear()); await page.goto(site.url(`web/?ai#/${t.id}`)); await page.waitFor(`!!${SCREEN}`, { timeout: 25_000 }); await picture(); };
+  test('a second request replaces the first, and only the button cancels', async () => {
+    await begin(); answer = (b) => ({ wait: /slow/.test(b.prompt) ? 1500 : 100, body: { values: { name: /slow/.test(b.prompt) ? 'FIRST' : 'SECOND' }, reply: 'Name changed.', understood: true } });
+    await page.fill(ask, 'slow name'); await page.press('Enter'); await sleep(300); await page.fill(ask, 'quick name'); await page.press('Enter'); await page.waitFor("document.querySelector('.reply')", { what: 'the second answer' }); await sleep(1700);
+    assert.equal(await value(box('Name')), 'SECOND'); assert.equal(asked.length, 2); assert.equal(asked[0].focus, 'speaker'); assert.equal(await page.eval(() => JSON.parse(localStorage['restage.draft.lower-third']).entries.length), 1);
+    await page.fill(ask, 'slow again'); await page.press('Enter'); await sleep(200); await page.press('Enter'); await sleep(100); assert.equal(asked.length, 3); await page.click(button('Cancel request')); await sleep(1600); assert.equal(await value(box('Name')), 'SECOND'); assert.ok(await page.has(button('Make the change'))); assert.deepEqual(page.problems(), []);
+  });
+  test('an edit made while it works is kept, and the reply says so', async () => {
+    await begin(); answer = () => ({ wait: 900, body: { values: { name: 'FROM AI', role: 'FROM AI' }, reply: 'The name and role are now FROM AI.', understood: true } });
+    await page.fill(ask, 'rewrite both'); await page.press('Enter'); await sleep(200); await page.fill(box('Name'), 'Mine'); await page.waitFor("document.querySelector('.reply')", { what: 'the answer' });
+    assert.equal(await value(box('Name')), 'Mine'); assert.equal(await value(box('Role')), 'FROM AI'); assert.match(await replyText(), /^Changed Role\. You edited Name in the meantime/); assert.deepEqual(page.problems(), []);
+  });
+  test('a question comes with buttons that finish the request', async () => {
+    await begin(); answer = (b) => ({ body: /^make/.test(b.prompt) ? { values: { role: 'Picked' }, reply: 'Done.', understood: true } : { values: {}, understood: false, reply: 'Which one do you mean?', choices: [{ label: 'Name', prompt: 'make the name Picked' }, { label: 'Role', prompt: 'make the role Picked' }] } });
+    await page.fill(ask, 'change it'); await page.press('Enter'); await page.find(button('Role')); await shot('24-choices'); await page.click(button('Role')); await page.waitFor("document.querySelector('[data-slot=role] .input').value === 'Picked'", { what: 'the choice' }); assert.equal(asked.at(-1).prompt, 'make the role Picked'); assert.deepEqual(page.problems(), []);
+  });
+});
+
 describe('less usual paths', () => {
   const t = list.find((x) => x.id === 'lower-third'), short = async () => { page.reset(); site.missing.length = 0; await page.goto(url('web/')); await page.eval(() => localStorage.clear()); await openTemplate(t); };
   test('cancel an export, then make every format in one go', async () => {
@@ -139,7 +247,7 @@ describe('less usual paths', () => {
   ]) test(`the app survives ${what}`, async () => {
     page.reset(); site.missing.length = 0; await page.goto(url('web/')); await page.eval((k, v) => { localStorage.clear(); localStorage[`restage.${k}`] = v; }, key, value);
     try {
-      await page.goto(url('web/?again')); assert.equal(await page.eval(() => document.querySelectorAll('.poster').length > 0 || document.querySelectorAll('a').length > 0), true, 'the gallery is empty');
+      await page.goto(url('web/?again')); await page.waitFor((n) => document.querySelectorAll('.poster').length === n, { args: [list.length], timeout: 5000, what: 'the gallery' });
       await openTemplate(t); assert.equal(await page.eval(() => document.querySelectorAll('[role=radio][aria-checked=true]').length), 1, 'no format is selected'); clean();
     } finally { await page.goto(url('web/')); await page.eval(() => localStorage.clear()); }
   });
@@ -147,7 +255,7 @@ describe('less usual paths', () => {
   test('a phone-sized window reaches every control', async () => {
     await page.resize(390, 844); try {
       await short(); assert.ok(await page.eval(() => document.documentElement.scrollWidth <= innerWidth), 'the page scrolls sideways'); await shot('11-phone');
-      await page.fill(box('Name'), 'Ada Quill'); await picture(); await page.click({ role: 'radio', name: /Vertical/ }); await picture(); await pick(/^Brand/, 'Ortavo'); await pick(/^Language/, /^German/); await picture(); await shot('12-phone-edited');
+      await page.fill(box('Name'), 'Ada Quill'); await picture(); await page.click(button('Undo')); await page.click(button('Redo')); assert.equal(await value(box('Name')), 'Ada Quill'); await page.click({ role: 'radio', name: /Vertical/ }); await picture(); await pick(/^Brand/, 'Ortavo'); await pick(/^Language/, /^German/); await picture(); await shot('12-phone-edited');
       await page.click(button('Export')); await page.find(button('Download'), { timeout: 60_000 }); await page.click(button('Done')); clean();
     } finally { await page.resize(1440, 900); }
   });

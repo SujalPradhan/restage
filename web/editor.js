@@ -1,11 +1,11 @@
 import { h, $, $$, icon, calm, clock, debounce, say } from './dom.js';
-import { arrows, button, popover, menuItem, toast, sheet } from './ui.js';
+import { arrows, button, byKeyboard, popover, menuItem, toast, sheet } from './ui.js';
 import { glass } from './glass.js';
 import { instance, getLibrary, getPresets, getHealth, filmUrl, ROOT, templateUrl } from './host.js';
-import { Store, versions, urlOf, SOURCE_LOCALE } from './store.js';
-import { Fields, describe, takeImage } from './fields.js';
+import { Store, versions, urlOf, isLogo, SOURCE_LOCALE } from './store.js';
+import { Fields, describe, listed, takeImage } from './fields.js';
 import { ambient } from './ambient.js';
-import { runExport, exporting, languageName, ratio } from './export-ui.js';
+import { runExport, exporting, holdSound, languageName, ratio } from './export-ui.js';
 import { FORMATS, LOCALES } from '../engine/core.js';
 
 const native = (l) => { try { return new Intl.DisplayNames(l, { type: 'language' }).of(l.split('-')[0]); } catch { return ''; } };
@@ -16,7 +16,7 @@ export async function editor(entry, versionId, leave) {
   const [inst, presets, lib] = await Promise.all([instance(entry.id), getPresets(entry.id), getLibrary()]);
   const { T, manifest } = inst, store = new Store(entry.id, manifest, presets);
   const saved = versionId && versions.all().find((v) => v.id === versionId);
-  if (saved) store.load(structuredClone(saved.state));
+  const opened = saved && store.open(saved.state.doc, `Opened ${saved.name}`) && store.entries[store.index - 1];
   const off = new AbortController(), on = (t, e, f) => t.addEventListener(e, f, { signal: off.signal });
   const pops = [], pop = (...a) => { const p = popover(...a); pops.push(p); return p; };
   const brands = lib.brands.filter((b) => presets.brands?.[b.id]), locales = [SOURCE_LOCALE, ...Object.keys(presets.translations ?? {}).filter((l) => LOCALES[l])];
@@ -80,6 +80,12 @@ export async function editor(entry, versionId, leave) {
     draw();
   }
   const timeOf = (x) => x?.time ?? manifest.groups.find((g) => g.id === (x?.group ?? x?.id))?.time;
+  // A group's time sits near the end of its scene, so the picture on screen belongs to the first group that has not passed.
+  function pictureNow() {
+    const free = (g) => g.slots.filter((s) => s.type === 'image' && !s.locked);
+    const list = fields.groups.filter((g) => g.time != null && free(g).length).sort((a, b) => a.time - b.time), g = list.find((x) => x.time + 0.8 >= time) ?? list.at(-1);
+    return g && (free(g).find((s) => !isLogo(s)) ?? free(g)[0]);
+  }
   canvas.addEventListener('click', toggle);
 
   function fit() {
@@ -105,7 +111,7 @@ export async function editor(entry, versionId, leave) {
       draw(); refreshIssues(); refreshThumbs();
     } catch (e) { if (alive) toast(`The preview could not update. ${e.message}`); }
     const src = music && urlOf(store.value(music.id)), full = src ? new URL(src, templateUrl(entry.id)).href : '';
-    if ((audio.dataset.src ?? '') !== full) { audio.dataset.src = full; if (full) { audio.src = full; if (playing) audio.play().catch(() => {}); } else { audio.pause(); audio.removeAttribute('src'); } }
+    if ((audio.dataset.src ?? '') !== full) { audio.dataset.src = full; if (full) { audio.src = full; idle().then(() => alive && holdSound(full)); if (playing) audio.play().catch(() => {}); } else { audio.pause(); audio.removeAttribute('src'); } }
     if (music) soundIcon();
   }
   let thumbTurn = 0;
@@ -144,7 +150,7 @@ export async function editor(entry, versionId, leave) {
   const dots = (b) => h('span', { class: 'dots', 'aria-hidden': 'true' }, (b ? [b.colors.primary, b.colors.secondary, b.colors.accent] : manifest.slots.filter((s) => s.type === 'color').slice(0, 3).map((s) => s.default)).map((c) => h('i', { style: `--c:${c}` })));
   const nameBtn = h('button', { type: 'button', class: 'title', title: 'About the original', onclick: () => original(true) }, h('strong', {}, entry.name), h('small', {}, entry.app));
   const brandBtn = button('Brand', { kind: 'pick' }), langBtn = button('Language', { kind: 'pick' });
-  pop(brandBtn, (p) => [menuItem('Template colours', { on: !store.doc.brand, art: dots(), pick: () => { setBrand(''); p.close(); } }),
+  pop(brandBtn, (p) => [menuItem('Template default', { on: !store.doc.brand, art: dots(), pick: () => { setBrand(''); p.close(); } }),
     ...brands.map((b) => menuItem(b.name, { on: store.doc.brand === b.id, art: dots(b), pick: () => { setBrand(b.id); p.close(); } }))], { label: 'Brand', menu: true });
   pop(langBtn, (p) => [...locales.map((l) => menuItem(languageName(l), { on: store.doc.locale === l, note: l === SOURCE_LOCALE ? null : native(l), pick: () => { setLocale(l); p.close(); } })), h('p', { class: 'pop-note', role: 'none' }, 'Translations are drafts and need a linguist.')], { label: 'Language', menu: true });
   const shapes = h('div', { class: 'seg', role: 'radiogroup', 'aria-label': 'Format' }, (manifest.formats ?? Object.keys(FORMATS)).map((f) =>
@@ -152,11 +158,15 @@ export async function editor(entry, versionId, leave) {
   arrows(shapes, (b) => setFormat(b.dataset.f));
 
   function setBrand(id) {
-    const kept = manifest.slots.filter((s) => s.type === 'text' && store.doc[`e:${s.id}`] !== undefined && s.id in brandValues(id));
-    if (!store.commit(store.brandPatch(id), { label: id ? `Brand: ${brands.find((b) => b.id === id)?.name}` : 'Brand: template colours', source: 'brand' })) return;
+    const kept = keptBy(id), name = brands.find((b) => b.id === id)?.name ?? 'template default';
+    const changes = store.commit(store.brandPatch(id), { label: `Brand: ${name}`, source: 'brand' }); if (!changes) return;
     settle();
-    if (kept.length) toast(kept.length === 1 ? `Kept your wording in ${describe(store, kept[0])}` : `Kept your wording in ${kept.length} fields`);
+    const entry = store.entries[store.index - 1], lost = replacedIn(changes);
+    if (lost) toast(`${lost}${kept ? ` ${kept}` : ''}`, { label: 'Undo', run: () => store.takeBack(entry) }); else if (kept) toast(kept);
   }
+  // What a brand change took away, and what it left in place.
+  const replacedIn = (changes) => { const l = changes.filter((c) => c.after === undefined).map((c) => store.slots.get(c.key.slice(2))).filter((s) => s && (s.type === 'color' || isLogo(s))).map((s) => describe(store, s)); return l.length ? `The brand replaced your ${listed(l)}.` : ''; };
+  const keptBy = (id) => { const own = manifest.slots.filter((s) => store.doc[`e:${s.id}`] !== undefined && s.id in brandValues(id)), l = [own.some((s) => s.type === 'text') && 'wording', own.some((s) => s.type === 'image' && !isLogo(s)) && 'pictures'].filter(Boolean); return l.length ? `Your ${listed(l)} stayed.` : ''; };
   const settle = () => { if (!playing) goTo(manifest.groups.find((g) => g.id === fields.active)?.time ?? home); };
   const setLocale = (locale) => { if (store.commit({ locale }, { label: `Language: ${languageName(locale)}`, source: 'language' })) settle(); };
   const setFormat = (format) => { if (store.commit({ format }, { label: `Format: ${ratio(format)}`, source: 'format' })) settle(); };
@@ -172,7 +182,7 @@ export async function editor(entry, versionId, leave) {
   const historyPop = pop(historyBtn, () => versionPanel(), { label: 'Versions and history', align: 'end', cls: 'history' });
 
   const checkBtn = h('button', { type: 'button', class: 'btn checks' });
-  pop(checkBtn, (p) => issues.length ? [h('h4', {}, issues.some((i) => i.level === 'error') ? 'Fix before you export' : 'Worth a look'), ...issues.map((i) => h('button', { type: 'button', class: 'item', data: { level: i.level }, onclick: () => { p.close(); goField(i.slot, i.time); } }, icon('alert'), h('span', { class: 'grow' }, ...((n) => (i.message.startsWith(n) ? [i.message] : [n, h('small', {}, i.message)]))(store.slots.get(i.slot)?.label ?? 'Video'))))]
+  pop(checkBtn, (p) => issues.length ? ['error', 'warning'].map((l) => [l, issues.filter((i) => (i.level === 'error') === (l === 'error'))]).filter((x) => x[1].length).flatMap(([l, some]) => [h('h4', {}, l === 'error' ? 'Fix before you export' : 'Worth a look'), ...some.map((i) => h('button', { type: 'button', class: 'item', data: { level: i.level }, onclick: () => { p.close(); goField(i.slot, i.time); } }, icon('alert'), h('span', { class: 'grow' }, ...((n) => (i.message.startsWith(n) ? [i.message] : [n, h('small', {}, i.message)]))(store.slots.get(i.slot)?.label ?? 'Video'))))])
     : [h('p', { class: 'pop-note' }, 'Text fits, stays in the safe area and nothing required is missing.')], { label: 'Checks', align: 'end' });
   let hadErrors = 0;
   function showChecks() {
@@ -184,7 +194,7 @@ export async function editor(entry, versionId, leave) {
     hadErrors = errors;
   }
 
-  const go = (kind) => { pause(); working?.abort(); runExport(store, kind, { onfix: (slot, t, doc) => { store.commit({ ...store.brandPatch(doc.brand), locale: doc.locale, format: doc.format }, { label: `Showing ${languageName(doc.locale)}, ${ratio(doc.format)}`, source: 'format' }); goField(slot, t); } }); };
+  const go = (kind) => { pause(); cancel(); runExport(store, kind, { onfix: (slot, t, doc) => { store.commit({ ...store.brandPatch(doc.brand), locale: doc.locale, format: doc.format }, { label: `Showing ${languageName(doc.locale)}, ${ratio(doc.format)}`, source: 'format' }); goField(slot, t); } }); };
   const exportBtn = button('Export', { kind: 'primary', onclick: () => go('one') }), moreBtn = button('More export choices', { ic: 'down', kind: 'primary only' });
   pop(moreBtn, (p) => [['formats', 'All formats', manifest.formats?.length ?? 3], ['languages', 'All languages', locales.length], ['brands', 'All brands', brands.length]].filter((x) => x[2] > 1).map(([k, l, n]) => menuItem(l, { radio: false, note: `${n} videos`, pick: () => { p.close(); go(k); } })), { label: 'More export choices', menu: true, align: 'end' });
 
@@ -194,6 +204,7 @@ export async function editor(entry, versionId, leave) {
     h('div', { class: 'right' }, checkBtn, glass(h('div', { class: 'cap' }, undoBtn, redoBtn, historyBtn), 3), h('div', { class: 'split' }, exportBtn, moreBtn)));
 
   /* Versions */
+  const sayOpened = (entry) => { settle(); toast(entry.label, { label: 'Undo', run: () => store.takeBack(entry) }); };
   function versionPanel() {
     const list = versions.all().filter((v) => v.templateId === entry.id);
     const input = h('input', { type: 'text', class: 'input', placeholder: 'Name this version', 'aria-label': 'Version name', maxLength: 60, autocomplete: 'off' });
@@ -203,9 +214,9 @@ export async function editor(entry, versionId, leave) {
       const small = h('canvas', { width: 256, height: 144 }), g = small.getContext('2d'), k = Math.min(256 / canvas.width, 144 / canvas.height);
       g.fillStyle = '#15181c'; g.fillRect(0, 0, 256, 144); g.drawImage(canvas, (256 - canvas.width * k) / 2, (144 - canvas.height * k) / 2, canvas.width * k, canvas.height * k);
       const name = input.value.trim() || [brands.find((b) => b.id === store.doc.brand)?.name ?? entry.name, languageName(store.doc.locale), ratio(store.doc.format)].join(', ');
-      if (keep([{ id: crypto.randomUUID(), templateId: entry.id, name, at: Date.now(), thumb: small.toDataURL('image/jpeg', 0.72), state: structuredClone(store.snapshot()) }, ...versions.all()])) { historyPop.refresh(); say(`Saved ${name}`); }
+      if (keep([{ id: crypto.randomUUID(), templateId: entry.id, name, at: Date.now(), thumb: small.toDataURL('image/jpeg', 0.72), state: { doc: { ...store.doc }, index: store.index } }, ...versions.all()])) { historyPop.refresh(); say(`Saved ${name}`); }
     } }, input, button('Save', { kind: 'primary', type: 'submit' }));
-    const row = (v) => h('li', {}, h('button', { type: 'button', class: 'item', onclick: () => { store.load(structuredClone(v.state)); historyPop.close(); toast(`Opened ${v.name}`); } }, h('img', { src: v.thumb, alt: '' }), h('span', { class: 'grow' }, v.name, h('small', {}, `${ago(v.at)}, ${v.state.index} ${v.state.index === 1 ? 'change' : 'changes'}`))),
+    const row = (v) => h('li', {}, h('button', { type: 'button', class: 'item', onclick: () => { historyPop.close(); if (store.open(v.state.doc, `Opened ${v.name}`)) sayOpened(store.entries[store.index - 1]); else toast(`${v.name} is already open`); } }, v.thumb && h('img', { src: v.thumb, alt: '' }), h('span', { class: 'grow' }, v.name, h('small', {}, ago(v.at)))),
       button(`Duplicate ${v.name}`, { ic: 'copy', kind: 'only quiet', hint: 'Duplicate', onclick: () => { if (keep([{ ...structuredClone(v), id: crypto.randomUUID(), name: `${v.name} copy`, at: Date.now() }, ...versions.all()])) historyPop.refresh(); } }),
       button(`Delete ${v.name}`, { ic: 'trash', kind: 'only quiet', hint: 'Delete', onclick: () => { const before = versions.all(); if (!keep(before.filter((x) => x.id !== v.id))) return; historyPop.refresh(); toast(`Deleted ${v.name}`, { label: 'Undo', run: () => { const now = versions.all(), i = before.findIndex((x) => x.id === v.id); now.splice(Math.min(i, now.length), 0, v); keep(now); historyPop.refresh(); } }); } }));
     const steps = store.entries.map((e, i) => h('li', {}, h('button', { type: 'button', class: `item step ${i >= store.index ? 'undone' : ''}`, 'aria-current': i === store.index - 1 ? 'step' : null, onclick: () => { store.go(i + 1); historyPop.refresh(); } }, h('span', { class: 'grow' }, e.label), h('small', {}, ago(e.at))))).reverse().slice(0, 40);
@@ -287,37 +298,39 @@ export async function editor(entry, versionId, leave) {
 
   /* Prompt */
   const ask = h('input', { type: 'text', placeholder: 'Tell it what to change', 'aria-label': 'Tell it what to change', autocomplete: 'off', enterkeyhint: 'send', maxLength: 600 });
-  const send = button('Make the change', { ic: 'up', kind: 'only primary round', type: 'submit' });
+  const send = button('Make the change', { ic: 'up', kind: 'only primary round', type: 'submit', onclick: (e) => { if (working) { e.preventDefault(); cancel(); say('Request cancelled'); } } });
   const talk = h('div', { class: 'talk' });
-  const promptForm = glass(h('form', { class: 'prompt', onsubmit: (e) => { e.preventDefault(); if (working) working.abort(); else request(ask.value); } }, ask, send), 3.5);
-  ask.addEventListener('keydown', (e) => { if (e.key === 'Escape' && working) working.abort(); });
+  const promptForm = glass(h('form', { class: 'prompt', onsubmit: (e) => { e.preventDefault(); request(ask.value); } }, ask, send), 3.5);
   let working = null;
+  // While a request runs the round button cancels it, and Enter sends a new one in its place.
+  function busy(job) { working = job; promptForm.classList.toggle('busy', !!job); send.type = job ? 'button' : 'submit'; swap(send, job ? 'x' : 'up', job ? 'Cancel request' : 'Make the change'); }
+  function cancel() { if (!working) return; working.abort(); busy(null); suggest(); }
   function suggest() {
     let list = []; try { list = commands?.suggestions?.(manifest) ?? []; } catch { /* no suggestions */ }
-    talk.replaceChildren(noAI ? h('p', { class: 'hint' }, 'AI is not available on this copy. Direct requests like these still work.') : '', h('div', { class: 'chips' }, [list[0], ...list.slice(1).filter((t) => !/bigger|price|music/i.test(t))].filter(Boolean).slice(0, 4).map((t) => h('button', { type: 'button', class: 'idea', onclick: () => { ask.value = t; request(t); } }, t))));
+    talk.replaceChildren(h('div', { class: 'chips' }, [list[0], ...list.slice(1).filter((t) => !/bigger|price|music/i.test(t))].filter(Boolean).slice(0, 4).map((t) => h('button', { type: 'button', class: 'idea', onclick: () => { ask.value = t; request(t); } }, t))));
   }
   const loadCommands = async () => (commands ??= await import('../engine/commands.js').catch(() => null));
   async function request(text) {
-    text = text.trim(); if (!text || working) return;
+    text = text.trim(); if (!text || working?.text === text) return;
+    cancel();
     const plain = text.toLowerCase().replace(/[.!]+$/, '').replace(/^please | please$/g, '');
     if (/^(undo|redo)( that| it| this| the last (change|one))?$/.test(plain)) return rewind(plain.slice(0, 4));
     if (/^(reset|start over|start again|undo everything|undo all|reset (everything|all|it all))$/.test(plain)) { ask.value = ''; reply(store.reset() ? 'Everything is back to the original.' : 'It already matches the original.'); return; }
-    const job = working = new AbortController(), asked = { ...store.doc }, { format, locale } = asked;
-    promptForm.classList.add('busy'); swap(send, 'x', 'Cancel request');
+    const job = Object.assign(new AbortController(), { text }), asked = { ...store.doc }, { format, locale } = asked, focus = fields.active ?? undefined;
+    busy(job);
     const slow = setTimeout(() => { talk.replaceChildren(h('p', { class: 'working' }, 'Working on it. You can keep editing.')); say('Working on it'); }, 400);
     try {
       let r = null;
-      if (ai) r = await fetch(new URL('api/interpret', ROOT), { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ prompt: text, templateId: entry.id, values: store.values(), format, locale }), signal: AbortSignal.any([job.signal, AbortSignal.timeout(45000)]) }).then((x) => (x.ok ? x.json() : null)).catch(() => null);
+      if (ai) r = await fetch(new URL('api/interpret', ROOT), { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ prompt: text, templateId: entry.id, values: store.values(asked), format, locale, focus }), signal: AbortSignal.any([job.signal, AbortSignal.timeout(45000)]) }).then((x) => (x.ok ? x.json() : null)).catch(() => null);
       if (!r && !job.signal.aborted) {
         await loadCommands();
+        if (working !== job) return;
         if (!commands) { reply('Requests are not available right now. The fields on the side still work.'); return; }
-        r = commands.interpret(text, { manifest, values: store.values(asked), format, locale, library: lib, presets });
+        r = commands.interpret(text, { manifest, values: store.values(asked), format, locale, focus, library: lib, presets });
       }
       clearTimeout(slow);
-      if (!alive) return;
-      if (job.signal.aborted) { suggest(); say('Request cancelled'); return; }
-      take(r, text, asked);
-    } catch { reply('That request did not work. Try saying it another way.'); } finally { clearTimeout(slow); working = null; promptForm.classList.remove('busy'); swap(send, 'up', 'Make the change'); }
+      if (alive && working === job) take(r, text, asked);
+    } catch { if (alive && working === job) reply('That request did not work. Try saying it another way.'); } finally { clearTimeout(slow); if (working === job) busy(null); }
   }
   function rewind(way) {
     const e = store[way](); ask.value = '';
@@ -346,17 +359,22 @@ export async function editor(entry, versionId, leave) {
     const newer = Object.keys(patch).filter((k) => store.doc[k] !== asked[k]);
     for (const k of newer) delete patch[k];
     const own = patch.locale && Object.keys(store.doc).some((k) => k.startsWith(`t:${asked.locale}:`)) ? ` Your ${languageName(asked.locale)} wording is kept for ${languageName(asked.locale)}.` : '';
-    const kept = `${own}${newer.length ? ' Your newer edits were kept.' : ''}`;
     const changes = store.commit(patch, { label: `“${text.slice(0, 60)}”`, source: 'prompt' });
-    if (!changes) { reply(`${r.reply || (newer.length ? '' : 'Nothing changed. Name a field and what it should say.')}${locked}${kept}`); return; }
+    // The reply describes the whole request, so it is only used when all of it was applied.
+    const named = (keys) => listed(keys.map((k) => ({ brand: 'the brand', locale: 'the language', format: 'the format' })[k] ?? describe(store, store.slots.get(k.split(':').pop()))));
+    const said = newer.length ? `${changes ? `Changed ${named(changes.filter((c) => c.after !== undefined).map((c) => c.key))}. ` : ''}You edited ${named(newer)} in the meantime, so I left that as you have it.` : r.reply;
+    const choices = Array.isArray(r.choices) ? r.choices.filter((c) => c?.label && c?.prompt).slice(0, 6) : [];
+    if (!changes) { reply(`${said || 'Nothing changed. Name a field and what it should say.'}${locked}${own}${noAI && r.understood === false && !choices.length ? ' AI is not available on this copy, so only direct requests work.' : ''}`, [], choices); return; }
     if (ask.value.trim() === text) ask.value = '';
-    reply(`${r.reply ?? 'Done.'}${locked}${kept}`, changes);
+    const lost = patch.brand === undefined ? '' : replacedIn(changes);
+    reply(`${said || 'Done.'}${lost ? ` ${lost}` : ''}${locked}${own}`, changes, choices);
     const first = changes.filter((c) => c.after !== undefined).map((c) => c.key.split(':').pop()).find((id) => store.slots.has(id));
     if (first && !document.activeElement?.closest?.('.panel')) { fields.reveal(first); goTo(timeOf(store.slots.get(first))); }
   }
-  function reply(text, changes = []) {
+  function reply(text, changes = [], choices = []) {
     const words = (c) => c.key === 'brand' ? `Brand: ${brands.find((b) => b.id === c.after)?.name ?? 'template'}` : c.key === 'locale' ? languageName(c.after) : c.key === 'format' ? ratio(c.after) : describe(store, store.slots.get(c.key.split(':').pop()), c.after);
-    const chips = changes.filter((c) => c.after !== undefined).map((c) => { const b = h('button', { type: 'button', class: 'change', title: 'Undo this change', 'aria-label': `Undo ${words(c)}`, onclick: () => { store.commit({ [c.key]: c.before }, { label: `Undid ${words(c)}`, source: 'prompt' }); b.remove(); if (!$('.change', talk)) suggest(); } }, h('span', {}, words(c)), icon('undo')); return b; });
+    const chips = changes.filter((c) => c.after !== undefined).map((c) => { const b = h('button', { type: 'button', class: 'change', title: 'Undo this change', 'aria-label': `Undo ${words(c)}`, onclick: () => { store.commit({ [c.key]: c.before, ...(c.key === 'brand' ? Object.fromEntries(changes.filter((x) => x.after === undefined).map((x) => [x.key, x.before])) : {}) }, { label: `Undid ${words(c)}`, source: 'prompt' }); b.remove(); if (!$('.change', talk)) suggest(); } }, h('span', {}, words(c)), icon('undo')); return b; });
+    chips.push(...choices.map((c) => h('button', { type: 'button', class: 'idea', onclick: () => { ask.value = c.prompt; request(c.prompt); } }, c.label)));
     talk.replaceChildren(h('div', { class: 'reply' }, h('p', {}, text), button('Clear reply', { ic: 'x', kind: 'only tiny', onclick: suggest })), chips.length ? h('div', { class: 'chips' }, chips) : '');
     say(text);
   }
@@ -367,18 +385,25 @@ export async function editor(entry, versionId, leave) {
   function sync() {
     const d = store.doc, b = brands.find((x) => x.id === d.brand), plain = d.locale === SOURCE_LOCALE;
     fields.sync();
-    brandBtn.replaceChildren(dots(b), h('span', {}, b?.name ?? 'Brand'), icon('down')); brandBtn.setAttribute('aria-label', `Brand: ${b?.name ?? 'template colours'}`);
+    brandBtn.replaceChildren(dots(b), h('span', {}, b?.name ?? 'Brand'), icon('down')); brandBtn.setAttribute('aria-label', `Brand: ${b?.name ?? 'template default'}`);
     langBtn.replaceChildren(h('span', {}, languageName(d.locale)), plain ? '' : h('small', {}, 'Draft'), icon('down')); langBtn.setAttribute('aria-label', `Language: ${languageName(d.locale)}${plain ? '' : ', draft, needs a linguist'}`);
     for (const s of $$('button', shapes)) { const is = s.dataset.f === d.format; s.setAttribute('aria-checked', String(is)); s.tabIndex = is ? 0 : -1; }
     undoBtn.disabled = store.index === 0; redoBtn.disabled = store.index === store.entries.length;
   }
-  on(store, 'change', () => { sync(); update(); });
+  let warned = false;
+  const saveCheck = () => { if (!store.kept && !warned) toast('Your edits are not being saved. This browser\'s storage is full or turned off.'); warned = !store.kept; };
+  on(store, 'change', () => { sync(); update(); saveCheck(); });
   on(document, 'keydown', (e) => {
     const typing = e.target.closest?.('input:not([type=range]):not([type=checkbox]),textarea'), k = e.key.toLowerCase();
     if ($('dialog[open]')) return;
     if ((e.metaKey || e.ctrlKey) && !e.altKey && (k === 'z' || k === 'y')) { if (e.target === ask && ask.value) return; e.preventDefault(); step(k === 'y' || e.shiftKey ? 1 : -1); return; }
     if (typing || e.metaKey || e.ctrlKey || e.altKey) return;
-    if (e.key === ' ' && !e.target.closest?.('button,a,input')) { e.preventDefault(); toggle(); }
+    if (e.key === ' ' && !$(':popover-open')) {
+      // A control reached with the keyboard keeps Space for itself; one that was clicked, or a format already chosen, gives it to playback.
+      const at = e.target.closest?.('button,a,input:not([type=range]),select');
+      if (at && (at.matches('input,select') || (byKeyboard() && !at.matches('[aria-checked=true]')))) return;
+      at?.blur(); e.preventDefault(); toggle();
+    }
     if (e.key === '/') { e.preventDefault(); ask.focus(); }
   });
   on(document, 'visibilitychange', () => { if (document.hidden) pause(); });
@@ -386,13 +411,16 @@ export async function editor(entry, versionId, leave) {
   on(wrap, 'dragover', () => wrap.classList.add('over')); on(wrap, 'dragleave', () => wrap.classList.remove('over'));
   on(wrap, 'drop', async (e) => {
     wrap.classList.remove('over'); const f = e.dataTransfer.files[0]; if (!f) return;
-    const g = fields.groups.find((x) => x.id === fields.active), s = g?.slots.find((x) => x.type === 'image' && !x.locked) ?? manifest.slots.find((x) => x.type === 'image' && !x.locked);
+    const s = pictureNow();
     if (!s) return toast('This template has no picture to replace.');
     try { const v = await takeImage(f); store.commit({ [store.keyFor(s)]: v }, { label: describe(store, s, v) }); fields.reveal(s.id); goTo(timeOf(s)); } catch (err) { toast(err.message); }
   });
   Promise.all([loadCommands(), getHealth()]).then(([, x]) => { ai = !!x.ai; noAI = !ai; hasFilm = !!x.originals?.includes(entry.id); if (hasFilm) nameBtn.title = 'Watch the original'; if (alive && !working && !$('.reply', talk)) suggest(); });
 
+  // Export then works even if the connection is lost later.
+  idle().then(() => import('../engine/export.js')).catch(() => {});
   sync(); showChecks(); await update();
   time = Math.min(time, T.duration); T.seek(time); blit();
-  return { el, title: entry.name, canvas, rest() { pause(); working?.abort(); }, destroy() { alive = false; pause(); working?.abort(); audio.removeAttribute('src'); cancelAnimationFrame(raf); off.abort(); sizer.disconnect(); refreshIssues.cancel(); refreshThumbs.cancel(); fields.destroy(); pops.forEach((p) => p.remove()); } };
+  if (opened) requestAnimationFrame(() => alive && sayOpened(opened));
+  return { el, title: entry.name, canvas, rest() { pause(); cancel(); }, destroy() { alive = false; pause(); cancel(); audio.removeAttribute('src'); cancelAnimationFrame(raf); off.abort(); sizer.disconnect(); refreshIssues.cancel(); refreshThumbs.cancel(); fields.destroy(); pops.forEach((p) => p.remove()); } };
 }

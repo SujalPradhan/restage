@@ -1,7 +1,7 @@
 import { h, $, $$, icon } from './dom.js';
 import { button, popover, toast } from './ui.js';
 import { LIBRARY, libraryValue, fromLibrary, getLibrary } from './host.js';
-import { addUpload, uploadOf, urlOf } from './store.js';
+import { addUpload, isLogo, uploadOf, urlOf } from './store.js';
 
 const HEX = /^#?([\da-f]{6}|[\da-f]{3})$/i;
 const longHex = (v) => { const m = String(v).match(HEX)?.[1]; return m ? `#${m.length === 3 ? [...m].map((c) => c + c).join('') : m}`.toLowerCase() : null; };
@@ -42,6 +42,12 @@ export function describe(store, slot, value) {
   return `${name}: ${slot.type === 'color' ? value : mediaName(value)}`;
 }
 
+// "Title", "Title and Logo", "Title, Logo and 3 more"
+export function listed(names) {
+  const some = names.length > 3 ? [...names.slice(0, 2), `${names.length - 2} more`] : names;
+  return some.length > 1 ? `${some.slice(0, -1).join(', ')} and ${some.at(-1)}` : some[0] ?? '';
+}
+
 export class Fields {
   // ctx: { store, templateUrl, jump(slot), preview(slot, value), listen(url) }
   constructor(ctx) {
@@ -50,8 +56,9 @@ export class Fields {
     const known = new Set(groups.map((g) => g.id));
     this.groups = [...groups, ...(slots.some((s) => !known.has(s.group)) ? [{ id: undefined, label: 'More', time: ctx.store.manifest.posterTime }] : [])]
       .map((g) => ({ ...g, slots: slots.filter((s) => (known.has(s.group) ? s.group : undefined) === g.id) })).filter((g) => g.slots.length);
-    this.draft = h('p', { class: 'draft', hidden: true }, 'Draft translation, needs a linguist');
-    this.el = h('div', { class: 'groups' }, this.draft, this.groups.map((g) => this.group(g)));
+    this.lost = h('p', { class: 'notice', hidden: true, data: { level: 'error' } }, 'Your edits are not being saved. This browser\'s storage is full or turned off.');
+    this.draft = h('p', { class: 'notice', hidden: true }, 'Draft translation, needs a linguist');
+    this.el = h('div', { class: 'groups' }, this.lost, this.draft, this.groups.map((g) => this.group(g)));
     this.el.addEventListener('focusin', (e) => { const id = e.target.closest('[data-slot]')?.dataset.slot; if (id && !this.silent) ctx.jump(ctx.store.slots.get(id)); });
     const home = ctx.store.manifest.posterTime ?? 0, far = (g) => Math.abs((g.time ?? 1e9) - home);
     this.open(this.groups.reduce((a, g) => (far(g) < far(a) ? g : a)).id);
@@ -100,6 +107,7 @@ export class Fields {
   set(slot, value, merge) {
     const { store } = this.ctx;
     store.commit({ [store.keyFor(slot)]: value }, { label: describe(store, slot, value), merge: merge && `${store.keyFor(slot)}` });
+    if (slot.time != null) this.ctx.jump(slot);
   }
   row(slot, size) {
     const id = `f-${slot.id}`, build = slot.locked ? this.locked : { text: this.text, color: this.color, image: this.media, audio: this.media, number: slot.toggle ? this.toggle : this.number }[slot.type] ?? this.text;
@@ -109,7 +117,7 @@ export class Fields {
     const inline = ['color', 'number'].includes(slot.type) || slot.locked;
     const scale = size && !size.locked ? this.slider(size, `${id}-s`) : null;
     const el = h('div', { class: `row ${slot.type} ${inline ? 'inline' : ''} ${slot.locked ? 'locked' : ''}`, data: { slot: slot.id } },
-      h('div', { class: 'row-top' }, h('label', { htmlFor: r.labels === false ? null : id, id: `${id}-l` }, this.short(slot)), revert, scale?.el && h('span', { class: 'size', data: { slot: size.id } }, scale.el)), r.el, note);
+      h('div', { class: 'row-top' }, h('label', { htmlFor: r.labels === false ? null : id, id: `${id}-l` }, this.short(slot)), revert, scale?.el && h('span', { class: 'size', title: 'Size', data: { slot: size.id } }, scale.el)), r.el, note);
     this.rows.set(slot.id, { el, note, revert, sync: () => { r.sync(); scale?.sync(); }, size, slot });
     return el;
   }
@@ -131,11 +139,13 @@ export class Fields {
     return { el, sync: () => { if (el.value !== val()) el.value = val(); } };
   }
   color(slot, id) {
+    let own = false, last;
+    const mine = (v, merge) => { own = true; this.set(slot, v, merge); own = false; };
     const pick = h('input', { type: 'color', id, oninput: () => this.set(slot, pick.value, true) });
     const hex = h('input', { type: 'text', class: 'hex', maxLength: 7, spellcheck: false, autocomplete: 'off', 'aria-label': `${slot.label}, hex code`,
-      oninput: () => { const v = longHex(hex.value); hex.toggleAttribute('data-bad', !v); if (v && hex.value.length > 4) this.set(slot, v, true); },
-      onchange: () => { const v = longHex(hex.value); if (v) this.set(slot, v); hex.removeAttribute('data-bad'); this.sync(); hex.value = longHex(this.ctx.store.value(slot.id)) ?? hex.value; } });
-    return { el: h('span', { class: 'swatch' }, hex, pick), sync: () => { const v = longHex(this.ctx.store.value(slot.id)) ?? '#000000'; pick.value = v; pick.style.setProperty('--c', v); if (document.activeElement !== hex) hex.value = v; } };
+      oninput: () => { const v = longHex(hex.value); hex.toggleAttribute('data-bad', !v); if (v && hex.value.length > 4) mine(v, true); },
+      onchange: () => { const v = longHex(hex.value); if (v && v !== longHex(this.ctx.store.value(slot.id))) this.set(slot, v); hex.removeAttribute('data-bad'); this.sync(); hex.value = longHex(this.ctx.store.value(slot.id)) ?? hex.value; } });
+    return { el: h('span', { class: 'swatch' }, hex, pick), sync: () => { const v = longHex(this.ctx.store.value(slot.id)) ?? '#000000'; pick.value = v; pick.style.setProperty('--c', v); if (document.activeElement !== hex || (!own && v !== last)) hex.value = v; last = v; } };
   }
   slider(slot, id) {
     const out = h('output', { htmlFor: id });
@@ -169,10 +179,10 @@ export class Fields {
           const part = (t, list) => list.length && [h('h4', {}, t), h('div', { class: 'tiles' }, list)];
           const logos = lib.brands.flatMap((b) => [tile(libraryValue(b.logo), `${b.name} logo`, new URL(b.logo, LIBRARY).href), tile(libraryValue(b.logoLight), `${b.name} logo, light`, new URL(b.logoLight, LIBRARY).href, true)]);
           const from = (l) => l.map((x) => tile(libraryValue(x.src), x.label, new URL(x.thumb ?? x.src, LIBRARY).href));
-          const isLogo = /logo/i.test(slot.id), product = /product/i.test(slot.id);
+          const logo = isLogo(slot), product = /product/i.test(slot.id);
           const parts = [['Products', from(lib.products)], ['Scenes', from(lib.scenes)]];
           if (!product) parts.reverse();
-          box.append(...[h('div', { class: 'tiles' }, up, !slot.required && button(isLogo ? 'No logo' : 'No picture', { ic: 'x', kind: 'tile up', onclick: () => choose('') })), ...(isLogo ? [part('Logos', logos)] : parts.map((p) => part(...p)))].flat(2).filter(Boolean));
+          box.append(...[h('div', { class: 'tiles' }, up, !slot.required && button(logo ? 'No logo' : 'No picture', { ic: 'x', kind: 'tile up', onclick: () => choose('') })), ...(logo ? [part('Logos', logos)] : parts.map((p) => part(...p)))].flat(2).filter(Boolean));
         }
         pop.place();
       });
@@ -201,6 +211,7 @@ export class Fields {
 
   sync() {
     const { store } = this.ctx;
+    this.lost.hidden = store.kept;
     this.draft.hidden = ![...store.slots.values()].some((s) => store.resolve(s).from === 'draft');
     for (const d of $$('.emblem [data-c]', this.el)) d.style.setProperty('--c', store.value(d.dataset.c));
     for (const { el, note, revert, sync, slot, size } of this.rows.values()) {
@@ -212,7 +223,9 @@ export class Fields {
       if (!el.dataset.level) note.textContent = el._base;
     }
   }
+  // Counts what the header counts: errors while there are any, then the rest.
   issues(list) {
+    const errors = list.filter((i) => i.level === 'error'), counted = errors.length ? errors : list;
     for (const { el, note, slot, size } of this.rows.values()) {
       const own = list.filter((i) => i.slot === slot.id || (size && i.slot === size.id)), worst = own.find((i) => i.level === 'error') ?? own[0];
       if (worst) el.dataset.level = worst.level; else delete el.dataset.level;
@@ -220,9 +233,9 @@ export class Fields {
       $('.input', el)?.setAttribute('aria-invalid', String(worst?.level === 'error'));
     }
     for (const g of this.groups) {
-      const own = list.filter((i) => g.slots.some((s) => s.id === i.slot));
-      g.flag.hidden = !own.length; g.flag.dataset.level = own.some((i) => i.level === 'error') ? 'error' : 'warning';
-      g.flag.textContent = own.length || ''; g.flag.setAttribute('aria-label', `${own.length} to check`);
+      const own = counted.filter((i) => g.slots.some((s) => s.id === i.slot));
+      g.flag.hidden = !own.length; g.flag.dataset.level = errors.length ? 'error' : 'warning';
+      g.flag.textContent = own.length || ''; g.flag.setAttribute('aria-label', `${own.length} to ${errors.length ? 'fix' : 'check'}`);
     }
   }
 }

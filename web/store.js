@@ -1,3 +1,5 @@
+import { FORMATS } from '../engine/core.js';
+
 const read = (k, d) => { try { return JSON.parse(localStorage.getItem(k)) ?? d; } catch { return d; } };
 const write = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); return true; } catch { return false; } };
 
@@ -30,6 +32,8 @@ export const urlOf = (v) => (typeof v === 'string' && v.startsWith('upload:') ? 
 export const SOURCE_LOCALE = 'en-US';
 const START = { brand: '', locale: SOURCE_LOCALE, format: '16x9' };
 const isSource = (l) => l.startsWith('en');
+const isMap = (v) => !!v && typeof v === 'object' && !Array.isArray(v);
+export const isLogo = (slot) => slot.type === 'image' && /logo/i.test(slot.id);
 
 // A document is a flat map: brand, locale, format, "e:<slot>" for edits and "t:<locale>:<slot>" for edited translations.
 // What is shown is template default < brand preset < draft translation < edits.
@@ -40,14 +44,28 @@ export class Store extends EventTarget {
     this.load(read(`restage.draft.${id}`, null));
   }
   load(saved) {
-    this.doc = { ...START, ...saved?.doc };
-    this.entries = saved?.entries ?? []; this.index = Math.min(saved?.index ?? this.entries.length, this.entries.length);
-    if (this.doc.brand && !this.presets.brands?.[this.doc.brand]) this.doc.brand = '';
-    if (!isSource(this.doc.locale) && !this.presets.translations?.[this.doc.locale]) this.doc.locale = SOURCE_LOCALE;
+    this.doc = this.tidy(saved?.doc);
+    const steps = saved?.entries, whole = isMap(saved?.doc) && Object.keys(saved.doc).every((k) => saved.doc[k] === this.doc[k])
+      && Array.isArray(steps) && steps.every((e) => isMap(e) && Array.isArray(e.changes) && e.changes.every((c) => isMap(c) && typeof c.key === 'string'));
+    this.entries = whole ? steps : []; this.index = Math.max(0, Math.min(Number.isInteger(saved?.index) ? saved.index : Infinity, this.entries.length));
     this.fire('load');
   }
+  // Keeps what this template can use. Stored data may be old or damaged.
+  tidy(doc) {
+    const out = { ...START }; if (!isMap(doc)) return out;
+    if (Object.hasOwn(this.presets.brands ?? {}, doc.brand)) out.brand = doc.brand;
+    if (Object.hasOwn(this.presets.translations ?? {}, doc.locale)) out.locale = doc.locale;
+    if ((this.manifest.formats ?? Object.keys(FORMATS)).includes(doc.format)) out.format = doc.format;
+    for (const [k, v] of Object.entries(doc)) {
+      const slot = this.slots.get(/^(?:e|t:[\w-]+):(.+)$/.exec(k)?.[1]);
+      if (slot && !slot.locked && (slot.type === 'number' ? Number.isFinite(v) : typeof v === 'string')) out[k] = v;
+    }
+    return out;
+  }
+  // Puts a saved version in place of the current work, as one step that can be undone.
+  open(doc, label) { return this.commit({ ...Object.fromEntries(Object.keys(this.doc).map((k) => [k, undefined])), ...this.tidy(doc) }, { label, source: 'version' }); }
   fire(source) {
-    write(`restage.draft.${this.id}`, this.snapshot());
+    this.kept = write(`restage.draft.${this.id}`, this.snapshot());
     this.dispatchEvent(new CustomEvent('change', { detail: { source } }));
   }
   snapshot() { return { doc: this.doc, entries: this.entries.slice(-80), index: Math.max(0, this.index - Math.max(0, this.entries.length - 80)) }; }
@@ -96,19 +114,29 @@ export class Store extends EventTarget {
     this.fire('history');
     return entry;
   }
+  // Takes back one step, and only that one if others came after it.
+  takeBack(entry) {
+    if (this.entries[this.index - 1] === entry) return this.undo();
+    return this.commit(Object.fromEntries(entry.changes.filter((c) => this.doc[c.key] === c.after).map((c) => [c.key, c.before])), { label: `Undid ${entry.label}` });
+  }
   undo() { return this.go(this.index - 1); }
   redo() { return this.go(this.index + 1); }
 
-  // Edited wording survives a brand change; edited colours, images and sound give way to the brand.
+  // Wording and pictures survive a brand change. Edited colours and logos give way to the brand.
   brandPatch(brand) {
-    const p = this.presets.brands?.[brand]?.values ?? this.presets.brands?.[brand] ?? {}, patch = { brand };
-    for (const id of Object.keys(p)) if (this.slots.get(id)?.type !== 'text' && this.doc[`e:${id}`] !== undefined) patch[`e:${id}`] = undefined;
+    const p = this.presets.brands?.[brand]?.values ?? this.presets.brands?.[brand], patch = { brand };
+    if (brand === this.doc.brand) return patch;
+    for (const s of this.slots.values()) if ((s.type === 'color' || isLogo(s)) && this.doc[`e:${s.id}`] !== undefined && (!p || s.id in p)) patch[`e:${s.id}`] = undefined;
     return patch;
   }
   reset() { return this.commit({ ...Object.fromEntries(Object.keys(this.doc).map((k) => [k, undefined])), ...START }, { label: 'Reset to the original template', source: 'reset' }); }
 }
 
 export const versions = {
-  all: () => read('restage.versions', []),
+  all() {
+    const list = read('restage.versions', []);
+    return (Array.isArray(list) ? list : []).filter((v) => isMap(v) && typeof v.id === 'string' && typeof v.templateId === 'string' && isMap(v.state?.doc))
+      .map((v) => ({ ...v, name: String(v.name ?? 'Untitled'), at: Number(v.at) || 0, thumb: /^data:image\//.test(v.thumb) ? v.thumb : null }));
+  },
   save(list) { return write('restage.versions', list); },
 };

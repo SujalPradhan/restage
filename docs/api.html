@@ -184,7 +184,7 @@ ol{padding-left:22px}
 
 <h2 id="language">Plain requests</h2>
 <h3><span class="verb post">POST</span> <code>/api/interpret</code></h3>
-<p>Turns a sentence into slot values. It works when health reports <code>"ai": true</code>, and answers 503 when it does not.</p>
+<p>Turns a sentence into slot values. It works when health reports <code>"ai": true</code>, and answers 503 when it does not. Send <code>focus</code> with the name of the open group, such as <code>"Product 2"</code>, to settle which title or picture is meant. When the reply is a question, <code>choices</code> holds up to six complete requests to pick from.</p>
 <div class="code"><pre><code data-status="200 502 503">curl http://localhost:4173/api/interpret \
   -H 'Content-Type: application/json' \
   -d '{ "templateId": "lower-third", "prompt": "Make the name bar dark green" }'</code></pre></div>

@@ -19,7 +19,7 @@
   ],
   "notes": [
    "All 11 sections of the original are included: opener, nine content scenes and the closing logo scene, with all nine matte transitions.",
-   "Timing, easing, positions, crops, colours and font sizes are read from the project file. scene.json is that data.",
+   "Timing, easing, positions, crops, colours and font sizes are read from the project file.",
    "The stock clips in the project (transitions, dots, squares, ticks, hairlines, light leak) are redrawn in code, not copied. The light leak is an approximation.",
    "The original uses moving footage behind each scene. Here a still picture drifts slowly instead.",
    "The colour grade on the opener footage is left off so your picture keeps its own colours.",

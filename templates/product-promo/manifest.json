@@ -13,8 +13,7 @@
   ],
   "substitutions": [],
   "notes": [
-   "Layers, timing, easing, text animation and the elastic price tag are read from the project file by tools/extract_ae.py.",
-   "Colours follow the published preview video, which differs slightly from the project defaults.",
+   "Layers, timing, easing, text animation and the elastic price tag are read from the project file.",
    "The project runs at 25 frames a second. Motion is calculated, so previews follow the screen and exports use 30.",
    "The legal line is an addition. The original has none.",
    "The corner logo sits inside the 5% safe area and turns full colour on light backgrounds. The original is white and closer to the edge.",
@@ -564,14 +563,14 @@
    "group": "colours",
    "label": "Product background",
    "type": "color",
-   "default": "#61d3cf"
+   "default": "#58c8d1"
   },
   {
    "id": "background2",
    "group": "colours",
    "label": "Text background",
    "type": "color",
-   "default": "#383773"
+   "default": "#383b76"
   },
   {
    "id": "text1",
@@ -592,14 +591,14 @@
    "group": "colours",
    "label": "Description colour",
    "type": "color",
-   "default": "#61d3cf"
+   "default": "#58c8d1"
   },
   {
    "id": "tag1",
    "group": "colours",
    "label": "Price tag",
    "type": "color",
-   "default": "#e74071"
+   "default": "#f3556f"
   },
   {
    "id": "tag2",

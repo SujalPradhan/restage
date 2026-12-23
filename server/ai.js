@@ -35,7 +35,7 @@ Rules:
 - When rewriting, keep every fact. Never invent numbers, features, prices, awards or claims. Do not touch prices, product names, people's names or the legal line unless the request names them.
 - color: "#rrggbb". number: a number inside min and max, following "step"; toggle fields use 0 or 1. image, logo and audio: one of the ids in "choices", or "" to remove.
 - "format", "locale" and "brand" only when asked, using the ids in "choices". Setting a locale loads prepared translations by itself, so set text fields only for wording you must write yourself, in that language.
-- If the request is about one field, change that one only. Words like "it" mean the main title.
+- If the request is about one field, change that one only. "now.open" is the group on screen: a field named without saying which one means the one there. Otherwise words like "it" mean the main title.
 - "missed": copy the exact words of any part of the request you could not carry out, otherwise null. If nothing fits, return an empty "set".`;
 
 // After a failure the model rests until this time and the rules answer alone.
@@ -97,7 +97,7 @@ function question(prompt, slots, ctx) {
     return { ...f, now: s.type === 'audio' ? idOf(library?.audio, now) : now };
   });
   return JSON.stringify({
-    request: prompt, fields, now: { format: ctx.format, locale: ctx.locale },
+    request: prompt, fields, now: { format: ctx.format, locale: ctx.locale, ...(ctx.focus && { open: ctx.focus }) },
     choices: { image: pictures(library).map((x) => x.id), audio: (library?.audio ?? []).map((x) => x.id), logo: (library?.brands ?? []).map((b) => b.id), brand: (library?.brands ?? []).map((b) => b.id), format: Object.fromEntries((manifest.formats ?? []).map((f) => [f, FORMAT_NAMES[f]])), locale: LOCALE_NAMES },
   });
 }
@@ -179,7 +179,7 @@ export async function interpret(body, context) {
   const found = context?.manifest ? context : loadContext(body?.templateId), prompt = typeof body?.prompt === 'string' ? body.prompt : '';
   if (!found.manifest) throw new Error('unknown template');
   const values = body.values && typeof body.values === 'object' && !Array.isArray(body.values) ? body.values : {};
-  const ctx = { manifest: found.manifest, library: found.library, presets: found.presets, values, format: body.format ?? '16x9', locale: body.locale ?? 'en-US' };
+  const ctx = { manifest: found.manifest, library: found.library, presets: found.presets, values, format: body.format ?? '16x9', locale: body.locale ?? 'en-US', focus: typeof body.focus === 'string' ? body.focus.slice(0, 80) : undefined };
   const first = parse(prompt, ctx), plain = first.result;
   if ((first.certain && !first.translate) || !prompt.trim() || prompt.length > 4000 || Date.now() < restUntil || !(await available())) return plain;
   try {

@@ -2,6 +2,7 @@ import { h, $, icon, clock, say } from './dom.js';
 import { sheet, button } from './ui.js';
 import { instance, templateUrl, getLibrary } from './host.js';
 import { SOURCE_LOCALE } from './store.js';
+import { describe, listed } from './fields.js';
 import { zip } from './zip.js';
 import { FORMATS } from '../engine/core.js';
 
@@ -14,9 +15,16 @@ export function plan(store, kind, brands) {
   const base = structuredClone(store.doc), p = store.presets;
   const list = kind === 'formats' ? (store.manifest.formats ?? Object.keys(FORMATS)).map((format) => ({ ...base, format }))
     : kind === 'languages' ? [SOURCE_LOCALE, ...Object.keys(p.translations ?? {})].map((locale) => ({ ...base, locale }))
-      : kind === 'brands' ? brands.filter((b) => p.brands?.[b.id]).map((b) => { const doc = { ...base }; for (const [k, v] of Object.entries(store.brandPatch(b.id))) if (v === undefined) delete doc[k]; else doc[k] = v; return doc; })
+      : kind === 'brands' ? brands.filter((b) => p.brands?.[b.id]).map((b) => { if (b.id === base.brand) return base; const doc = { ...base }; for (const [k, v] of Object.entries(store.brandPatch(b.id))) if (v === undefined) delete doc[k]; else doc[k] = v; return doc; })
         : [base];
   return list.map((doc) => ({ doc, name: [store.id, doc.brand, doc.locale, doc.format].filter(Boolean).join('-').toLowerCase() }));
+}
+
+// Soundtracks held in memory, so an export does not need the connection.
+const sounds = new Map();
+export function holdSound(url) {
+  if (url && !url.startsWith('blob:') && !sounds.has(url)) sounds.set(url, fetch(url).then((r) => { if (!r.ok) throw new Error(r.status); return r.blob(); }).then((b) => URL.createObjectURL(b)).catch(() => { sounds.delete(url); return url; }));
+  return sounds.get(url) ?? url;
 }
 
 // Resolves when the running export has let go of the template; null when there is none.
@@ -44,14 +52,31 @@ export async function runExport(store, kind = 'one', { onfix } = {}) {
     const put = (doc) => T.apply(store.input(doc), { format: doc.format, locale: doc.locale });
 
     for (const j of jobs) { await put(j.doc); j.issues = T.check(); if (stop.signal.aborted) return; }
-    const bad = jobs.filter((j) => j.issues.some((i) => i.level === 'error'));
-    if (bad.length && !await new Promise((ok) => {
-      s.title('Some things need fixing');
-      const all = bad.flatMap((j) => j.issues.filter((i) => i.level === 'error').map((i) => ({ ...i, job: j })));
-      s.body.replaceChildren(h('ul', { class: 'plain' }, all.slice(0, 6).map((i) => h('li', {}, icon('alert'), h('span', {}, `${jobs.length > 1 ? `${label(i.job.doc)}: ` : ''}${i.message.startsWith(store.slots.get(i.slot)?.label ?? 'Video') ? '' : `${store.slots.get(i.slot)?.label ?? 'Video'}. `}${i.message}`))), all.length > 6 && h('li', {}, `And ${all.length - 6} more`)),
-        h('div', { class: 'actions' }, button('Go and fix', { kind: 'primary', onclick: () => { ok(false); s.close(); onfix?.(all[0].slot, all[0].time, all[0].job.doc); } }), button('Export anyway', { onclick: () => ok(true) })));
+    const choose = (title, intro, items, buttons) => new Promise((ok) => {
+      s.title(title);
+      s.body.replaceChildren(...[intro && h('p', { class: 'lead' }, intro), h('ul', { class: 'plain' }, items.map((t) => h('li', {}, icon('alert'), h('span', {}, t)))), h('div', { class: 'actions' }, buttons.map(([label, value, kind]) => button(label, { kind, onclick: () => ok(value) })))].filter(Boolean));
       stop.signal.addEventListener('abort', () => ok(false));
-    })) return;
+    });
+    const fix = (slot, time, doc) => { s.close(); onfix?.(slot, time, doc); };
+
+    const empty = jobs.flatMap((j) => j.issues.filter((i) => i.type === 'missing').map((i) => ({ ...i, job: j }))).filter((i, n, l) => l.findIndex((x) => x.slot === i.slot) === n);
+    if (empty.length) { if (await choose('Something is missing', 'This has to be filled in before you can export.', empty.map((i) => `${describe(store, store.slots.get(i.slot))} is empty`), [['Go and fix', true, 'primary']])) fix(empty[0].slot, empty[0].time, empty[0].job.doc); return; }
+    const bad = jobs.filter((j) => j.issues.some((i) => i.level === 'error'));
+    if (bad.length) {
+      const all = bad.flatMap((j) => j.issues.filter((i) => i.level === 'error').map((i) => ({ ...i, job: j }))), name = (i) => store.slots.get(i.slot)?.label ?? 'Video';
+      const items = all.slice(0, 6).map((i) => `${jobs.length > 1 ? `${label(i.job.doc)}: ` : ''}${i.message.startsWith(name(i)) ? '' : `${name(i)}. `}${i.message}`);
+      const answer = await choose('Some things need fixing', '', all.length > 6 ? [...items, `And ${all.length - 6} more`] : items, [['Go and fix', 'fix', 'primary'], ['Export anyway', 'go']]);
+      if (answer === 'fix') fix(all[0].slot, all[0].time, all[0].job.doc);
+      if (answer !== 'go') return;
+    }
+    // Wording that has no translation goes out in English, so each language says which.
+    for (const j of jobs) j.english = store.untranslated(j.doc);
+    const gaps = jobs.filter((j) => j.english.length);
+    if (kind === 'languages' && gaps.length) {
+      const answer = await choose('Some wording is still in English', '', gaps.map((j) => `${label(j.doc)}: ${listed(j.english.map((x) => describe(store, x)))}`), [['Go and fix', 'fix', 'primary'], ['Export anyway', 'go']]);
+      if (answer === 'fix') fix(gaps[0].english[0].id, undefined, gaps[0].doc);
+      if (answer !== 'go') return;
+    }
 
     const one = jobs.length === 1;
     s.title(one ? 'Making your video' : `Making ${jobs.length} videos`);
@@ -67,6 +92,7 @@ export async function runExport(store, kind = 'one', { onfix } = {}) {
     }
     const stage = h('div', { class: 'proof-box' }, view), foot = h('div', { class: 'progress' }, words, cancel);
     s.body.replaceChildren(...[stage, bar, foot, list].filter(Boolean));
+    const still = (j) => (j.english.length ? `. Still in English: ${listed(j.english.map((x) => describe(store, x)))}` : '');
     let spoken = 0, frame = 0;
     const began = performance.now();
     for (const [n, j] of jobs.entries()) {
@@ -75,7 +101,7 @@ export async function runExport(store, kind = 'one', { onfix } = {}) {
         await put(j.doc);
         view.width = T.canvas.width / 2; view.height = T.canvas.height / 2; view.style.aspectRatio = `${view.width}/${view.height}`;
         const music = store.manifest.slots.find((x) => x.type === 'audio'), sound = music && store.input(j.doc)[music.id];
-        j.result = await exportVideo(T, { audioUrl: sound ? new URL(sound, templateUrl(store.id)).href : undefined, signal: stop.signal, onProgress: (p) => {
+        j.result = await exportVideo(T, { audioUrl: sound ? await holdSound(new URL(sound, templateUrl(store.id)).href) : undefined, signal: stop.signal, onProgress: (p) => {
           const all = (n + p) / jobs.length, left = all > 0.06 ? (performance.now() - began) / 1000 * (1 - all) / all : 0;
           bar.value = all; j.stateEl.textContent = `${Math.round(p * 100)}%`;
           words.textContent = `${Math.round(all * 100)}%${left > 1 ? `, about ${left < 60 ? `${Math.ceil(left)} s` : `${Math.ceil(left / 60)} min`} left` : ''}`;
@@ -87,7 +113,7 @@ export async function runExport(store, kind = 'one', { onfix } = {}) {
         g.drawImage(T.canvas, (96 - w) / 2, (60 - hh) / 2, w, hh);
         if (!s.el.isConnected) continue;
         j.file = `${j.name}.${j.result.ext}`; j.url = URL.createObjectURL(j.result.blob); urls.push(j.url);
-        const warn = j.issues.length ? `, ${j.issues.length} to check` : '';
+        const warn = `${j.issues.length ? `, ${j.issues.length} to check` : ''}${still(j)}`;
         j.stateEl.textContent = `${clock(j.result.seconds)}, ${size(j.result.blob.size)}${warn}`;
         j.actions.replaceChildren(button(`Play ${label(j.doc)}`, { ic: 'play', kind: 'only quiet', onclick: () => show(j) }), button(`Download ${label(j.doc)}`, { ic: 'download', kind: 'only quiet', onclick: () => save(j.result.blob, j.file) }));
       } catch (e) {
@@ -105,7 +131,7 @@ export async function runExport(store, kind = 'one', { onfix } = {}) {
     stage.replaceChildren(video); show(made[0], one);
     const down = one ? button('Download', { ic: 'download', kind: 'primary', onclick: () => save(made[0].result.blob, made[0].file) })
       : button('Download all', { ic: 'download', kind: 'primary', onclick: async () => save(await zip(made.map((j) => ({ name: j.file, blob: j.result.blob }))), `${store.id}-${kind}.zip`) });
-    s.body.replaceChildren(...[stage, one && h('p', { class: 'file' }, made[0].file, h('small', {}, `${made[0].result.width} x ${made[0].result.height}, ${clock(made[0].result.seconds)}, ${size(made[0].result.blob.size)}`)), list, h('div', { class: 'actions' }, down, button('Done', { onclick: () => s.close() }))].filter(Boolean));
+    s.body.replaceChildren(...[stage, one && h('p', { class: 'file' }, made[0].file, h('small', {}, `${made[0].result.width} x ${made[0].result.height}, ${clock(made[0].result.seconds)}, ${size(made[0].result.blob.size)}${still(made[0])}`)), list, h('div', { class: 'actions' }, down, button('Done', { onclick: () => s.close() }))].filter(Boolean));
     down.focus();
   } catch (e) { if (!stop.signal.aborted) problem('The export did not finish', e.message, true); } finally { end(); }
 }

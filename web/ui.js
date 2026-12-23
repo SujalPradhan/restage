@@ -1,6 +1,12 @@
 import { h, $$, icon, say } from './dom.js';
 import { glass } from './glass.js';
 
+// True while someone is moving around with the keyboard rather than a pointer.
+let keyboard = false;
+export const byKeyboard = () => keyboard;
+addEventListener('keydown', (e) => { if (/^(Tab|Enter|Home|End|Arrow.*)$/.test(e.key)) keyboard = true; }, true);
+addEventListener('pointerdown', () => { keyboard = false; }, true);
+
 export const wordmark = () => h('span', { class: 'wordmark' },
   h('span', { 'aria-hidden': 'true', class: 'mark', html: '<svg viewBox="0 0 28 22"><rect x="1" y="1" width="17" height="13" rx="4" fill="currentColor" opacity=".35"/><rect x="8" y="7" width="19" height="14" rx="4" fill="currentColor"/></svg>' }), 'Restage');
 
@@ -16,7 +22,7 @@ export const arrows = (group, choose) => group.addEventListener('keydown', (e) =
 
 // A glass popover tied to its button. `build` runs on every opening so the content is current.
 export function popover(anchor, build, { align = 'center', label, cls = '', menu = false } = {}) {
-  const pop = glass(h('div', { class: `pop ${cls}`, popover: 'auto', role: menu ? 'menu' : 'dialog', 'aria-label': label }), 16);
+  const pop = glass(h('div', { class: `pop ${cls}`, popover: 'auto', tabIndex: -1, role: menu ? 'menu' : 'dialog', 'aria-label': label }), 16);
   document.body.append(pop);
   anchor.setAttribute('aria-haspopup', menu ? 'menu' : 'dialog'); anchor.setAttribute('aria-expanded', 'false');
   const place = () => {
@@ -30,10 +36,10 @@ export function popover(anchor, build, { align = 'center', label, cls = '', menu
   const items = () => $$('[role^=menuitem]:not([disabled])', pop);
   const api = {
     el: pop, place,
-    refresh() { if (pop.matches(':popover-open')) { pop.replaceChildren(...[build(api)].flat()); place(); } },
+    refresh() { if (!pop.matches(':popover-open')) return; const inside = pop.contains(document.activeElement); pop.replaceChildren(...[build(api)].flat()); place(); if (inside) pop.focus({ preventScroll: true }); },
     open() {
       pop.replaceChildren(...[build(api)].flat()); pop.showPopover(); place(); anchor.setAttribute('aria-expanded', 'true');
-      (menu ? items().find((i) => i.getAttribute('aria-checked') === 'true') ?? items()[0] : pop.querySelector('[autofocus]'))?.focus({ preventScroll: true });
+      (menu ? items().find((i) => i.getAttribute('aria-checked') === 'true') ?? items()[0] : (keyboard && pop.querySelector('button,input:not([type=file])')) || pop).focus({ preventScroll: true });
     },
     close() { if (pop.isConnected && pop.matches(':popover-open')) pop.hidePopover(); },
     remove() { api.close(); pop.remove(); },
