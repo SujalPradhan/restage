@@ -6,6 +6,8 @@ Pick a template, change the words, images or colours, and download an MP4. No Ad
 
 **[Open the live version](https://sujalpradhan.github.io/restage/)** (use a current Chrome or Edge)
 
+**[Watch the two minute walkthrough](https://sujalpradhan.github.io/restage/docs/walkthrough.mp4)**
+
 ![Editing a template in Restage](docs/editor.jpg)
 
 ## What it does
