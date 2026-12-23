@@ -1,0 +1,13 @@
+<!doctype html><meta charset="utf-8"><title>Stub</title><style>html,body{margin:0;background:transparent;overflow:hidden}canvas{display:block;width:100vw;height:100vh;object-fit:contain}</style><canvas></canvas>
+<script type="module">
+import { createTemplate, expose, keyed, layoutText, fontStack, isRTL } from '../../engine/core.js';
+const text = (env, id, size, y) => { const v = env.values; const l = layoutText({ text: v[id], family: 'Lato', weight: 900, size: size * (v[id + '.scale'] ?? 100) / 100, maxWidth: env.w - 200, maxLines: 2, minScale: .7, locale: env.locale }); return { l, y }; };
+expose(createTemplate({ manifestUrl: './manifest.json', fonts: ['Lato'],
+  draw(ctx, t, env) {
+    ctx.fillStyle = env.values.accent; ctx.fillRect(0, 0, env.w, env.h);
+    ctx.fillStyle = env.values.watermark; ctx.fillRect(0, env.h - 24, env.w, 24);
+    for (const { id, l, y } of [{ id: 'headline', ...text(env, 'headline', 120, env.h / 2) }, { id: 'legal', ...text(env, 'legal', 36, env.h - 80) }]) {
+      const rtl = isRTL(env.values[id]); ctx.direction = rtl ? 'rtl' : 'ltr'; ctx.textAlign = rtl ? 'right' : 'left'; ctx.fillStyle = '#fff'; ctx.font = fontStack('Lato', 900, l.size);
+      ctx.globalAlpha = keyed([{ t: .2, v: 0 }, { t: 1, v: 1 }], t); l.lines.forEach((s, i) => ctx.fillText(s, rtl ? env.w - 100 : 100, y + i * l.size * 1.2)); ctx.globalAlpha = 1; } },
+  check: (env) => ['headline', 'legal'].filter((id) => text(env, id, id === 'legal' ? 36 : 120, 0).l.clipped).map((slot) => ({ slot, level: 'error', type: 'overflow', message: 'Text does not fit', time: 2.5 })) }));
+</script>

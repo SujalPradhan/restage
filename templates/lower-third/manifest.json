@@ -1,0 +1,51 @@
+{
+  "id": "lower-third",
+  "name": "Speaker name",
+  "tagline": "Name and role bars that grow to fit",
+  "source": {
+    "app": "After Effects (Motion Graphics Template)",
+    "file": "mixkit-305.mogrt",
+    "credit": "Mixkit",
+    "creditUrl": "https://mixkit.co/free-after-effects-templates/accented-banner-lower-third-305/",
+    "fonts": ["Acumin Pro Bold", "Acumin Pro Regular"],
+    "substitutions": [{ "from": "Acumin Pro", "to": "Bebas Neue", "reason": "Acumin Pro is a commercial font. The template's own preview video is set in a Bebas Neue cut." }],
+    "title": "Accented Banner Lower Third",
+    "notes": [
+      "Bars, moving line, reveal timing and text slides are read from the project's own keyframes and expressions.",
+      "The original has no background, soundtrack or legal line. Background and soundtrack are added here.",
+      "Long names wrap to two lines once one line would shrink below 68 percent.",
+      "The slant direction follows the project's value but could not be compared, because the preview video has it off."
+    ]
+  },
+  "duration": 4.333333,
+  "fps": 60,
+  "posterTime": 2.2,
+  "formats": ["16x9", "1x1", "9x16"],
+  "groups": [
+    { "id": "speaker", "label": "Speaker", "time": 2.2 },
+    { "id": "look", "label": "Colours", "time": 2.2 },
+    { "id": "layout", "label": "Layout", "time": 2.2 },
+    { "id": "scene", "label": "Background and sound", "time": 2.2 }
+  ],
+  "slots": [
+    { "id": "name", "group": "speaker", "label": "Name", "type": "text", "default": "Mira Halvorsen", "maxLines": 2, "required": true, "scale": true, "control": "Main Text" },
+    { "id": "name.scale", "group": "speaker", "label": "Name size", "type": "number", "default": 100, "min": 60, "max": 130, "step": 5, "unit": "%", "for": "name" },
+    { "id": "role", "group": "speaker", "label": "Role", "type": "text", "default": "Director of Sustainability", "maxLines": 2, "scale": true, "control": "SubText" },
+    { "id": "role.scale", "group": "speaker", "label": "Role size", "type": "number", "default": 100, "min": 60, "max": 130, "step": 5, "unit": "%", "for": "role" },
+    { "id": "hold", "group": "speaker", "label": "Time on screen", "type": "number", "default": 1, "min": 1, "max": 15, "step": 0.5, "unit": "s" },
+    { "id": "text1", "group": "look", "label": "Name text", "type": "color", "default": "#000000", "control": "Text 1" },
+    { "id": "box1", "group": "look", "label": "Name bar", "type": "color", "default": "#ffffff", "control": "Box 1" },
+    { "id": "text2", "group": "look", "label": "Role text", "type": "color", "default": "#ffffff", "control": "Text 2" },
+    { "id": "box2", "group": "look", "label": "Role bar", "type": "color", "default": "#4a95eb", "control": "Box 2" },
+    { "id": "stroke", "group": "look", "label": "Moving line", "type": "color", "default": "#ffffff", "control": "Stroke" },
+    { "id": "role.show", "group": "layout", "label": "Show role", "type": "number", "default": 1, "min": 0, "max": 1, "step": 1, "toggle": true, "control": "Subtext" },
+    { "id": "stroke.show", "group": "layout", "label": "Show moving line", "type": "number", "default": 1, "min": 0, "max": 1, "step": 1, "toggle": true, "control": "Stroke" },
+    { "id": "skew", "group": "layout", "label": "Slanted bars", "type": "number", "default": 0, "min": 0, "max": 1, "step": 1, "toggle": true, "control": "Skew" },
+    { "id": "size", "group": "layout", "label": "Overall size", "type": "number", "default": 100, "min": 50, "max": 200, "step": 5, "unit": "%", "control": "Size" },
+    { "id": "x", "group": "layout", "label": "Move sideways", "type": "number", "default": 0, "min": -40, "max": 60, "step": 1, "unit": "%", "control": "Position X" },
+    { "id": "y", "group": "layout", "label": "Move up or down", "type": "number", "default": 0, "min": -70, "max": 12, "step": 1, "unit": "%", "control": "Position Y" },
+    { "id": "role.offset", "group": "layout", "label": "Gap between bars", "type": "number", "default": 65.5, "min": -300, "max": 400, "step": 0.5, "unit": "px", "locked": true, "lockReason": "Set by the designer so the bars line up", "control": "SubText  Y Position" },
+    { "id": "background", "group": "scene", "label": "Background", "type": "image", "default": "../../library/scenes/boardroom.jpg", "help": "Leave empty for a transparent background" },
+    { "id": "music", "group": "scene", "label": "Soundtrack", "type": "audio", "default": "" }
+  ]
+}

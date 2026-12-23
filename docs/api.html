@@ -1,0 +1,248 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Restage API</title>
+<style>
+:root{color-scheme:light dark;--bg:#f6f7f9;--card:#fff;--ink:#14181f;--soft:#5b6573;--line:#e3e7ec;--accent:#1f5fd6;--code:#10151d;--code-ink:#e8edf4;--get:#0b7a53;--post:#1f5fd6;--patch:#98590a}
+@media (prefers-color-scheme:dark){:root{--bg:#0e1116;--card:#161b22;--ink:#e9edf2;--soft:#9aa6b4;--line:#272e38;--accent:#7ba9ff;--code:#0a0d12;--get:#4cc798;--post:#7ba9ff;--patch:#e2a54f}}
+*{box-sizing:border-box}
+html{scroll-behavior:smooth;scroll-padding-top:24px}
+@media (prefers-reduced-motion:reduce){html{scroll-behavior:auto}}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.6 system-ui,-apple-system,"Segoe UI",sans-serif}
+a{color:var(--accent)}
+.shell{display:grid;grid-template-columns:220px minmax(0,780px);gap:56px;max-width:1120px;margin:0 auto;padding:48px 24px 96px}
+nav{position:sticky;top:48px;align-self:start;font-size:15px}
+nav a{display:block;padding:6px 0;color:var(--soft);text-decoration:none}
+nav a:hover{color:var(--ink)}
+nav .home{color:var(--ink);font-weight:650;margin-bottom:12px}
+h1{font-size:38px;line-height:1.15;letter-spacing:-.02em;margin:0 0 12px}
+h2{font-size:25px;letter-spacing:-.01em;margin:64px 0 8px}
+h3{font-size:17px;margin:36px 0 6px;display:flex;gap:10px;align-items:baseline;flex-wrap:wrap}
+h3 code{background:none;padding:0;font-size:15px;overflow-wrap:anywhere}
+p{margin:8px 0 14px}
+.lead{font-size:19px;color:var(--soft);max-width:60ch}
+.note{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:16px 20px;margin:24px 0}
+.verb{font:600 12px/1 ui-monospace,Menlo,monospace;letter-spacing:.04em}
+.get{color:var(--get)}.post{color:var(--post)}.patch{color:var(--patch)}
+code{font:.9em ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;background:color-mix(in srgb,var(--ink) 8%,transparent);padding:2px 5px;border-radius:5px}
+.code{position:relative;margin:12px 0 18px}
+pre{margin:0;background:var(--code);color:var(--code-ink);border:1px solid var(--line);border-radius:12px;padding:16px 84px 16px 18px;overflow-x:auto;font:13.5px/1.6 ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;tab-size:2}
+pre code{background:none;padding:0;font:inherit}
+.answer pre{padding-right:18px;background:transparent;color:inherit}
+.code button{position:absolute;top:9px;right:9px;min-width:62px;padding:6px 10px;border:1px solid #ffffff2e;border-radius:8px;background:#ffffff17;color:#fff;font:500 13px system-ui,sans-serif;cursor:pointer}
+.code button:hover{background:#ffffff2b}
+:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.table{overflow-x:auto}
+table{border-collapse:collapse;width:100%;font-size:15px;margin:12px 0 20px}
+th,td{text-align:left;vertical-align:top;padding:9px 16px 9px 0;border-bottom:1px solid var(--line)}
+th{color:var(--soft);font-weight:550}
+td:first-child{white-space:nowrap}
+ol{padding-left:22px}
+@media (max-width:820px){.shell{grid-template-columns:minmax(0,1fr);gap:28px;padding-top:28px}nav{position:static;display:flex;flex-wrap:wrap;gap:0 18px}nav .home{flex-basis:100%;margin:0}h1{font-size:31px}.code:not(.answer) pre{padding:52px 18px 16px}td:first-child{white-space:normal}}
+</style>
+</head>
+<body>
+<div class="shell">
+<nav aria-label="Sections">
+  <a class="home" href="../web/">Restage</a>
+  <a href="#start">Start</a>
+  <a href="#templates">Templates</a>
+  <a href="#versions">Versions</a>
+  <a href="#assets">Uploads</a>
+  <a href="#renders">Renders</a>
+  <a href="#batches">Batches</a>
+  <a href="#webhooks">Webhooks</a>
+  <a href="#language">Plain requests</a>
+  <a href="#errors">Errors</a>
+  <a href="#settings">Settings</a>
+  <a href="openapi.json">OpenAPI file</a>
+</nav>
+<main>
+<h1>Restage API</h1>
+<p class="lead">Fill a template, keep versions of it and render MP4 files from your own scripts.</p>
+<div class="note">The API is part of the local server. It is not available on the hosted demo, which runs in the browser only. Rendering also needs Google Chrome on the same computer.</div>
+
+<h2 id="start">Start</h2>
+<p>You need Node 22. There is nothing to install.</p>
+<div class="code"><pre><code data-skip>node server/index.js</code></pre></div>
+<p>The server answers on <code>http://localhost:4173</code> and only on this computer. Run the examples from the project folder.</p>
+<div class="code"><pre><code>curl http://localhost:4173/api/health</code></pre></div>
+<div class="code answer"><pre><code>{ "ok": true, "ai": false, "render": true, "originals": [] }</code></pre></div>
+<p><code>originals</code> lists the templates whose published video is on this computer. Put it in the project as <code>originals/lower-third.mp4</code>, named after the template, and the app can play it beside your version. The server has it at <code>/originals/lower-third.mp4</code>, with byte ranges for seeking. The folder is ignored by Git.</p>
+
+<h3>Your first video</h3>
+<div class="code"><pre><code data-save="RENDER">curl http://localhost:4173/api/renders \
+  -H 'Content-Type: application/json' \
+  -d '{
+    "templateId": "lower-third",
+    "brand": "ortavo",
+    "values": { "name": "Ines Falk", "role": "Head of Research" }
+  }'</code></pre></div>
+<p>The answer has an <code>id</code>. Keep it, then ask for progress until <code>status</code> is <code>done</code>, and download.</p>
+<div class="code"><pre><code data-wait="RENDER">curl http://localhost:4173/api/renders/$RENDER</code></pre></div>
+<div class="code"><pre><code>curl -o video.mp4 http://localhost:4173/api/renders/$RENDER/file</code></pre></div>
+
+<h2 id="templates">Templates</h2>
+<h3><span class="verb get">GET</span> <code>/api/templates</code></h3>
+<div class="code"><pre><code>curl http://localhost:4173/api/templates</code></pre></div>
+<h3><span class="verb get">GET</span> <code>/api/templates/{id}</code></h3>
+<p>Returns every slot with its type, limits and default, plus the brand presets and draft translations.</p>
+<div class="code"><pre><code>curl http://localhost:4173/api/templates/lower-third</code></pre></div>
+<div class="table"><table>
+<tr><th>Slot type</th><th>Value</th></tr>
+<tr><td>text</td><td>Up to 2000 characters. Slots marked <code>required</code> cannot be empty.</td></tr>
+<tr><td>number</td><td>Between <code>min</code> and <code>max</code>. A slot with <code>toggle</code> takes 0 or 1.</td></tr>
+<tr><td>color</td><td><code>#1f6feb</code> or <code>#16e</code></td></tr>
+<tr><td>image, audio</td><td><code>asset:&lt;id&gt;</code> from an upload, a library path such as <code>library/products/watch.png</code>, or an empty string for none</td></tr>
+</table></div>
+<p>Slots marked <code>locked</code> are fixed by the template. A request that sets one is refused.</p>
+
+<h2 id="versions">Versions</h2>
+<p>A version stores a template, a brand, a language, a format and the values you changed. It also keeps a history of every change.</p>
+<h3><span class="verb post">POST</span> <code>/api/versions</code></h3>
+<div class="code"><pre><code data-save="VERSION">curl http://localhost:4173/api/versions \
+  -H 'Content-Type: application/json' \
+  -d '{
+    "name": "Results speaker",
+    "templateId": "lower-third",
+    "brand": "ortavo",
+    "values": { "name": "Ines Falk", "hold": 3 }
+  }'</code></pre></div>
+<p>To make a version from another one, send <code>masterId</code>. Anything you leave out is copied. A new brand replaces the slots that brand sets.</p>
+<div class="code"><pre><code data-save="CHILD">curl http://localhost:4173/api/versions \
+  -H 'Content-Type: application/json' \
+  -d "{ \"masterId\": \"$VERSION\", \"locale\": \"de-DE\" }"</code></pre></div>
+<p><code>resolved</code> holds the final value of every slot. <code>untranslated</code> lists text that is still in another language, so you know what to send to a translator.</p>
+<h3>Which value wins</h3>
+<ol>
+<li>The template default</li>
+<li>The brand preset</li>
+<li>The draft translation. Text a brand changed only takes that brand's own translation.</li>
+<li>Your own values</li>
+</ol>
+<h3><span class="verb patch">PATCH</span> <code>/api/versions/{id}</code></h3>
+<p>Send only what changes. <code>null</code> returns a slot to its default. Add <code>revision</code> to be told if someone else saved first.</p>
+<div class="code"><pre><code>curl -X PATCH http://localhost:4173/api/versions/$VERSION \
+  -H 'Content-Type: application/json' \
+  -d '{ "format": "9x16", "values": { "hold": null }, "revision": 1 }'</code></pre></div>
+<h3><span class="verb get">GET</span> <code>/api/versions</code></h3>
+<p>Filter with <code>templateId</code> or <code>masterId</code>.</p>
+<div class="code"><pre><code>curl "http://localhost:4173/api/versions?masterId=$VERSION"</code></pre></div>
+<h3><span class="verb get">GET</span> <code>/api/versions/{id}</code></h3>
+<div class="code"><pre><code>curl http://localhost:4173/api/versions/$VERSION</code></pre></div>
+
+<h2 id="assets">Uploads</h2>
+<h3><span class="verb post">POST</span> <code>/api/assets</code></h3>
+<p>Send the file itself as the body, with its Content-Type. Images can be PNG, JPEG, WebP or SVG up to 25 MB. Audio can be MP3, M4A, WAV, OGG or FLAC up to 60 MB. SVG files with scripts or outside links are refused.</p>
+<div class="code"><pre><code data-save="ASSET">curl "http://localhost:4173/api/assets?name=lab.jpg" \
+  -H 'Content-Type: image/jpeg' \
+  --data-binary @library/scenes/lab.jpg</code></pre></div>
+<p>Use the <code>ref</code> from the answer as a slot value.</p>
+<div class="code"><pre><code>curl -X PATCH http://localhost:4173/api/versions/$VERSION \
+  -H 'Content-Type: application/json' \
+  -d "{ \"values\": { \"background\": \"asset:$ASSET\" } }"</code></pre></div>
+<h3><span class="verb get">GET</span> <code>/api/assets</code>, <code>/api/assets/{id}</code>, <code>/api/assets/{id}/file</code></h3>
+<div class="code"><pre><code>curl http://localhost:4173/api/assets/$ASSET</code></pre></div>
+
+<h2 id="renders">Renders</h2>
+<h3><span class="verb post">POST</span> <code>/api/renders</code></h3>
+<p>Send a <code>versionId</code>, or a <code>templateId</code> with <code>values</code>. <code>brand</code>, <code>locale</code>, <code>format</code> and <code>values</code> change this render only.</p>
+<div class="code"><pre><code data-save="RENDER2">curl http://localhost:4173/api/renders \
+  -H 'Content-Type: application/json' \
+  -d "{ \"versionId\": \"$VERSION\", \"format\": \"1x1\" }"</code></pre></div>
+<h3><span class="verb get">GET</span> <code>/api/renders/{id}</code></h3>
+<p><code>status</code> is <code>queued</code>, <code>running</code>, <code>done</code>, <code>failed</code> or <code>cancelled</code>. <code>progress</code> goes from 0 to 1. <code>issues</code> lists layout problems, such as text that does not fit.</p>
+<div class="code"><pre><code>curl http://localhost:4173/api/renders/$RENDER2</code></pre></div>
+<h3><span class="verb post">POST</span> <code>/api/renders/{id}/cancel</code></h3>
+<div class="code"><pre><code>curl -X POST http://localhost:4173/api/renders/$RENDER2/cancel</code></pre></div>
+<h3><span class="verb get">GET</span> <code>/api/renders</code></h3>
+<p>Filter with <code>status</code>, <code>batchId</code> or <code>versionId</code>.</p>
+<div class="code"><pre><code>curl "http://localhost:4173/api/renders?status=done"</code></pre></div>
+<h3><span class="verb get">GET</span> <code>/api/renders/{id}/file</code></h3>
+<p>H.264 video at the template's frame rate, with AAC sound where Chrome has it and Opus where it does not. Transparent areas are black.</p>
+
+<h2 id="batches">Batches</h2>
+<h3><span class="verb post">POST</span> <code>/api/renders/batch</code></h3>
+<p>Makes one video for every mix of <code>brands</code>, <code>locales</code> and <code>formats</code>, up to 48. Put reviewed translations in <code>localeValues</code>.</p>
+<div class="code"><pre><code data-save="BATCH">curl http://localhost:4173/api/renders/batch \
+  -H 'Content-Type: application/json' \
+  -d '{
+    "templateId": "lower-third",
+    "locales": ["de-DE", "ar"],
+    "formats": ["16x9", "9x16"],
+    "localeValues": { "de-DE": { "role": "Leitung Forschung" } }
+  }'</code></pre></div>
+<h3><span class="verb get">GET</span> <code>/api/batches/{id}</code></h3>
+<div class="code"><pre><code data-wait="BATCH">curl http://localhost:4173/api/batches/$BATCH</code></pre></div>
+
+<h2 id="webhooks">Webhooks</h2>
+<p>Add <code>webhookUrl</code> to a render or batch and the server sends a POST when each render ends.</p>
+<div class="code answer"><pre><code>{ "event": "render.done", "render": { "id": "rnd_…", "status": "done", "file": { … } } }</code></pre></div>
+<p>Any 2xx answer counts as delivered. Otherwise it tries again, three times in all. If the server stops first, the call is made after the next start, so a call can arrive twice. The address must be public. To receive calls on this computer, list the address in <code>RESTAGE_WEBHOOK_HOSTS</code>. With <code>RESTAGE_WEBHOOK_SECRET</code> set, each call has an <code>X-Restage-Signature</code> header: <code>sha256=</code> and the HMAC of the body.</p>
+
+<h2 id="language">Plain requests</h2>
+<h3><span class="verb post">POST</span> <code>/api/interpret</code></h3>
+<p>Turns a sentence into slot values. It works when health reports <code>"ai": true</code>, and answers 503 when it does not.</p>
+<div class="code"><pre><code data-status="200 502 503">curl http://localhost:4173/api/interpret \
+  -H 'Content-Type: application/json' \
+  -d '{ "templateId": "lower-third", "prompt": "Make the name bar dark green" }'</code></pre></div>
+
+<h2 id="errors">Errors</h2>
+<p>Every error has a code and a message you can show. Slot problems are listed one by one.</p>
+<div class="code"><pre><code data-status="422">curl http://localhost:4173/api/versions \
+  -H 'Content-Type: application/json' \
+  -d '{ "templateId": "lower-third", "values": { "role.offset": 10 } }'</code></pre></div>
+<div class="code answer"><pre><code data-answer="locked">{
+  "error": {
+    "code": "INVALID",
+    "message": "role.offset: Gap between bars is locked: Set by the designer so the bars line up",
+    "details": [
+      { "slot": "role.offset", "message": "Gap between bars is locked: Set by the designer so the bars line up" }
+    ]
+  }
+}</code></pre></div>
+<div class="table"><table>
+<tr><th>Status</th><th>Meaning</th></tr>
+<tr><td>400</td><td>The body is not valid JSON or is empty</td></tr>
+<tr><td>401</td><td>The API key is missing or wrong</td></tr>
+<tr><td>403</td><td>The request came from another website or address</td></tr>
+<tr><td>404</td><td>Not found</td></tr>
+<tr><td>409</td><td>Not possible now: an old revision, a file that is not ready, a render that has ended</td></tr>
+<tr><td>413, 415</td><td>Too large, or the wrong Content-Type</td></tr>
+<tr><td>422</td><td>A field or slot is not valid</td></tr>
+<tr><td>429</td><td>The queue is full (200 renders)</td></tr>
+<tr><td>502, 503</td><td>The language model or Chrome is not available</td></tr>
+</table></div>
+
+<h2 id="settings">Settings</h2>
+<p>Set these as environment variables before you start the server.</p>
+<div class="table"><table>
+<tr><th>Name</th><th>What it does</th></tr>
+<tr><td><code>PORT</code></td><td>Port, 4173 by default</td></tr>
+<tr><td><code>RESTAGE_API_KEY</code></td><td>Asks for this key on every API call except health, in <code>X-API-Key</code> or as a Bearer token</td></tr>
+<tr><td><code>RESTAGE_CONCURRENCY</code></td><td>Renders at the same time, 1 to 4, 2 by default</td></tr>
+<tr><td><code>RESTAGE_RENDER_TIMEOUT</code></td><td>Seconds before a render is stopped, 600 by default</td></tr>
+<tr><td><code>RESTAGE_DATA</code></td><td>Folder for versions, uploads and videos, <code>data</code> by default. Files stay until you delete them. One server at a time can use a folder.</td></tr>
+<tr><td><code>RESTAGE_WEBHOOK_HOSTS</code></td><td>Private hosts webhooks may call, such as <code>localhost:9000</code>, separated by commas</td></tr>
+<tr><td><code>RESTAGE_WEBHOOK_SECRET</code></td><td>Signs webhook calls</td></tr>
+<tr><td><code>RESTAGE_ALLOWED_HOSTS</code></td><td>Extra host names the server answers to, for use behind a proxy</td></tr>
+<tr><td><code>RESTAGE_AI</code></td><td>Set to <code>off</code> to turn plain requests through the language model off</td></tr>
+<tr><td><code>CHROME_PATH</code>, <code>CHROME_FLAGS</code></td><td>Browser to use, and extra flags for it</td></tr>
+</table></div>
+</main>
+</div>
+<script>
+for (const box of document.querySelectorAll('.code:not(.answer)')) {
+  const b = document.createElement('button'); b.type = 'button'; b.textContent = 'Copy'; b.setAttribute('aria-label', 'Copy this command');
+  b.onclick = async () => {
+    try { await navigator.clipboard.writeText(box.querySelector('code').textContent); b.textContent = 'Copied'; } catch { getSelection().selectAllChildren(box.querySelector('code')); b.textContent = 'Selected'; }
+    setTimeout(() => { b.textContent = 'Copy'; }, 1600);
+  };
+  box.append(b);
+}
+for (const p of document.querySelectorAll('pre')) p.tabIndex = 0;
+</script>
+</body>
+</html>

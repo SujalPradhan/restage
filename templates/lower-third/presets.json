@@ -1,0 +1,15 @@
+{
+  "brands": {
+    "velquist": { "text1": "#15171c", "box1": "#ffffff", "text2": "#15171c", "box2": "#ff5a36", "stroke": "#ff5a36", "background": "../../library/scenes/night-city.jpg" },
+    "ortavo": { "text1": "#ffffff", "box1": "#0e2a47", "text2": "#ffffff", "box2": "#1f6feb", "stroke": "#c8a25a", "background": "../../library/scenes/boardroom.jpg" },
+    "numbrae": { "text1": "#0b4f5c", "box1": "#ffffff", "text2": "#ffffff", "box2": "#0b4f5c", "stroke": "#19b5a5", "background": "../../library/scenes/lab.jpg" }
+  },
+  "translations": {
+    "de-DE": { "name": "Mira Halvorsen", "role": "Leitung Nachhaltigkeit und Unternehmensverantwortung" },
+    "fr-FR": { "name": "Mira Halvorsen", "role": "Direction du développement durable" },
+    "es-ES": { "name": "Mira Halvorsen", "role": "Dirección de Sostenibilidad" },
+    "ja-JP": { "name": "ミラ・ハルヴォルセン", "role": "サステナビリティ担当ディレクター" },
+    "ar": { "name": "ميرا هالفورسن", "role": "إدارة الاستدامة" },
+    "hi-IN": { "name": "मीरा हाल्वोर्सन", "role": "सस्टेनेबिलिटी निदेशक" }
+  }
+}

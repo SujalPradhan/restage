@@ -1,0 +1,5 @@
+[
+  { "id": "product-promo", "name": "Product promo", "app": "After Effects" },
+  { "id": "corporate-slideshow", "name": "Corporate slideshow", "app": "Premiere Pro" },
+  { "id": "lower-third", "name": "Lower third", "app": "MOGRT" }
+]

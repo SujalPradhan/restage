@@ -1,0 +1,14 @@
+{
+  "name": "restage",
+  "version": "1.0.0",
+  "description": "Edit motion templates in the browser and download an MP4",
+  "license": "MIT",
+  "private": true,
+  "type": "module",
+  "engines": { "node": ">=22" },
+  "scripts": {
+    "start": "node server/index.js",
+    "test": "node --test --test-concurrency=1",
+    "test:server": "node --test server/test/api.test.js"
+  }
+}

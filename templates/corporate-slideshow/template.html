@@ -1,0 +1,9 @@
+<!doctype html><meta charset="utf-8"><title>Corporate slideshow</title><style>html,body{margin:0;background:transparent;overflow:hidden}canvas{display:block;width:100vw;height:100vh;object-fit:contain}</style><canvas></canvas>
+<script type="module">
+import { createTemplate, expose } from '../../engine/core.js';
+import { createFilm } from './draw.js';
+expose((async () => {
+  const film = createFilm(await (await fetch('./scene.json')).json());
+  return createTemplate({ manifestUrl: './manifest.json', fonts: ['Montserrat'], ...film });
+})());
+</script>

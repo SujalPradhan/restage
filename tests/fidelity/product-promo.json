@@ -1,0 +1,134 @@
+{
+  "id": "product-promo",
+  "reference": "618/ref.mp4",
+  "format": "16x9",
+  "values": {
+    "product1.title": "SOCCER\nBALL",
+    "product1.subtitle": "Used by professional players!",
+    "product1.body": "Lorem ipsum dolor sit amet, consectetur adipiscing elit, sed do eiusmod tempor incididunt ut labore et dolore\nmagna aliqua.",
+    "product1.price": "$24.99",
+    "product1.oldPrice": "$31.99",
+    "product1.image": "",
+    "product2.title": "READING\nGLASSES",
+    "product2.subtitle": "Ultra-slim & screwless",
+    "product2.body": "Lorem ipsum dolor sit amet, consectetur adipiscing elit, sed do eiusmod tempor incididunt ut labore et dolore\nmagna aliqua.",
+    "product2.price": "$224.99",
+    "product2.oldPrice": "$499.99",
+    "product2.image": "",
+    "product3.title": "NEW\nLAPTOP",
+    "product3.subtitle": "Play your games the way you want.",
+    "product3.body": "Lorem ipsum dolor sit amet, consectetur adipiscing elit, sed do eiusmod tempor incididunt ut labore et dolore\nmagna aliqua.",
+    "product3.price": "$224.99",
+    "product3.oldPrice": "$499.99",
+    "product3.image": "",
+    "product4.title": "AQUA\nLEISURE",
+    "product4.subtitle": "Made from durable Vylux",
+    "product4.body": "Lorem ipsum dolor sit amet, consectetur adipiscing elit, sed do eiusmod tempor incididunt ut labore et dolore\nmagna aliqua.",
+    "product4.price": "$82.99",
+    "product4.oldPrice": "$69.99",
+    "product4.image": "",
+    "logo": ""
+  },
+  "samples": 30,
+  "times": [
+    1.2,
+    1.4,
+    1.6,
+    1.8,
+    2.0,
+    7.0,
+    7.2,
+    7.4,
+    7.6,
+    12.6,
+    12.8,
+    13.0,
+    18.4,
+    18.6,
+    18.8,
+    0.3,
+    0.5,
+    0.7,
+    5.7,
+    5.9,
+    6.1,
+    11.2,
+    11.5,
+    16.7,
+    17.0
+  ],
+  "range": [
+    0,
+    22.4
+  ],
+  "only": [
+    {
+      "box": [
+        0,
+        0,
+        1500,
+        84
+      ],
+      "from": 0,
+      "to": 22.4,
+      "why": "panel edge, above the pictures and clear of the logo"
+    },
+    {
+      "box": [
+        0,
+        1000,
+        1920,
+        80
+      ],
+      "from": 0,
+      "to": 22.4,
+      "why": "panel edge, below the pictures"
+    },
+    {
+      "box": [
+        0,
+        140,
+        780,
+        820
+      ],
+      "from": 1,
+      "to": 5.5,
+      "why": "text, product 1"
+    },
+    {
+      "box": [
+        1140,
+        140,
+        780,
+        820
+      ],
+      "from": 6.4,
+      "to": 11,
+      "why": "text, product 2"
+    },
+    {
+      "box": [
+        0,
+        140,
+        780,
+        820
+      ],
+      "from": 12,
+      "to": 16.4,
+      "why": "text, product 3"
+    },
+    {
+      "box": [
+        1140,
+        140,
+        780,
+        820
+      ],
+      "from": 17.8,
+      "to": 22.3,
+      "why": "text, product 4"
+    }
+  ],
+  "masks": [],
+  "notes": "The original pictures and logo may not be copied, so only the text columns are compared."
+}

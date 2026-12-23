@@ -1,0 +1,621 @@
+{
+ "id": "product-promo",
+ "name": "Product promo",
+ "tagline": "Four products, a price drop on each, and a closing logo",
+ "source": {
+  "app": "After Effects",
+  "file": "Product_Promo.aep",
+  "credit": "Mixkit",
+  "creditUrl": "https://mixkit.co/free-after-effects-templates/product-promo-intro-618/",
+  "fonts": [
+   "Lato",
+   "Bebas Neue"
+  ],
+  "substitutions": [],
+  "notes": [
+   "Layers, timing, easing, text animation and the elastic price tag are read from the project file by tools/extract_ae.py.",
+   "Colours follow the published preview video, which differs slightly from the project defaults.",
+   "The project runs at 25 frames a second. Motion is calculated, so previews follow the screen and exports use 30.",
+   "The legal line is an addition. The original has none.",
+   "The corner logo sits inside the 5% safe area and turns full colour on light backgrounds. The original is white and closer to the edge.",
+   "Square and vertical layouts are new designs that turn the original split on its side. The original is landscape only.",
+   "Motion blur is switched off in the original compositions, so none is added."
+  ]
+ },
+ "duration": 25,
+ "fps": 30,
+ "posterTime": 5.0,
+ "formats": [
+  "16x9",
+  "1x1",
+  "9x16"
+ ],
+ "groups": [
+  {
+   "id": "product1",
+   "label": "Product 1",
+   "time": 5.0
+  },
+  {
+   "id": "product2",
+   "label": "Product 2",
+   "time": 10.05
+  },
+  {
+   "id": "product3",
+   "label": "Product 3",
+   "time": 15.6
+  },
+  {
+   "id": "product4",
+   "label": "Product 4",
+   "time": 21.6
+  },
+  {
+   "id": "brand",
+   "label": "Brand and legal",
+   "time": 24
+  },
+  {
+   "id": "colours",
+   "label": "Colours",
+   "time": 5.0
+  }
+ ],
+ "slots": [
+  {
+   "id": "product1.title",
+   "group": "product1",
+   "label": "Product 1 title",
+   "type": "text",
+   "default": "WIRELESS\nHEADPHONES",
+   "maxLines": 2,
+   "multiline": true,
+   "scale": true
+  },
+  {
+   "id": "product1.title.scale",
+   "group": "product1",
+   "label": "Product 1 title size",
+   "type": "number",
+   "default": 100,
+   "min": 60,
+   "max": 130,
+   "step": 5,
+   "unit": "%",
+   "for": "product1.title"
+  },
+  {
+   "id": "product1.subtitle",
+   "group": "product1",
+   "label": "Product 1 subtitle",
+   "type": "text",
+   "default": "Forty hours on one charge",
+   "maxLines": 2,
+   "scale": true
+  },
+  {
+   "id": "product1.subtitle.scale",
+   "group": "product1",
+   "label": "Product 1 subtitle size",
+   "type": "number",
+   "default": 100,
+   "min": 60,
+   "max": 130,
+   "step": 5,
+   "unit": "%",
+   "for": "product1.subtitle"
+  },
+  {
+   "id": "product1.body",
+   "group": "product1",
+   "label": "Product 1 description",
+   "type": "text",
+   "default": "Noise cancelling that listens to the room and adjusts as you move. Folds flat into its own case.",
+   "maxLines": 4,
+   "multiline": true,
+   "scale": true
+  },
+  {
+   "id": "product1.body.scale",
+   "group": "product1",
+   "label": "Product 1 description size",
+   "type": "number",
+   "default": 100,
+   "min": 60,
+   "max": 130,
+   "step": 5,
+   "unit": "%",
+   "for": "product1.body"
+  },
+  {
+   "id": "product1.price",
+   "group": "product1",
+   "label": "Product 1 price",
+   "type": "text",
+   "default": "$249.99",
+   "maxLines": 1,
+   "scale": true
+  },
+  {
+   "id": "product1.price.scale",
+   "group": "product1",
+   "label": "Product 1 price size",
+   "type": "number",
+   "default": 100,
+   "min": 60,
+   "max": 110,
+   "step": 5,
+   "unit": "%",
+   "for": "product1.price"
+  },
+  {
+   "id": "product1.oldPrice",
+   "group": "product1",
+   "label": "Product 1 old price",
+   "type": "text",
+   "default": "$329.99",
+   "maxLines": 1,
+   "hint": "Leave empty to show one price"
+  },
+  {
+   "id": "product1.image",
+   "group": "product1",
+   "label": "Product 1 picture",
+   "type": "image",
+   "default": "../../library/products/headphones.png",
+   "scale": true
+  },
+  {
+   "id": "product1.image.scale",
+   "group": "product1",
+   "label": "Product 1 picture size",
+   "type": "number",
+   "default": 100,
+   "min": 50,
+   "max": 130,
+   "step": 5,
+   "unit": "%",
+   "for": "product1.image"
+  },
+  {
+   "id": "product2.title",
+   "group": "product2",
+   "label": "Product 2 title",
+   "type": "text",
+   "default": "ROOM\nSPEAKER",
+   "maxLines": 2,
+   "multiline": true,
+   "scale": true
+  },
+  {
+   "id": "product2.title.scale",
+   "group": "product2",
+   "label": "Product 2 title size",
+   "type": "number",
+   "default": 100,
+   "min": 60,
+   "max": 130,
+   "step": 5,
+   "unit": "%",
+   "for": "product2.title"
+  },
+  {
+   "id": "product2.subtitle",
+   "group": "product2",
+   "label": "Product 2 subtitle",
+   "type": "text",
+   "default": "Fills the room from one corner",
+   "maxLines": 2,
+   "scale": true
+  },
+  {
+   "id": "product2.subtitle.scale",
+   "group": "product2",
+   "label": "Product 2 subtitle size",
+   "type": "number",
+   "default": 100,
+   "min": 60,
+   "max": 130,
+   "step": 5,
+   "unit": "%",
+   "for": "product2.subtitle"
+  },
+  {
+   "id": "product2.body",
+   "group": "product2",
+   "label": "Product 2 description",
+   "type": "text",
+   "default": "Two drivers and a passive bass radiator in a solid aluminium shell. Pair a second one for stereo.",
+   "maxLines": 4,
+   "multiline": true,
+   "scale": true
+  },
+  {
+   "id": "product2.body.scale",
+   "group": "product2",
+   "label": "Product 2 description size",
+   "type": "number",
+   "default": 100,
+   "min": 60,
+   "max": 130,
+   "step": 5,
+   "unit": "%",
+   "for": "product2.body"
+  },
+  {
+   "id": "product2.price",
+   "group": "product2",
+   "label": "Product 2 price",
+   "type": "text",
+   "default": "$179.99",
+   "maxLines": 1,
+   "scale": true
+  },
+  {
+   "id": "product2.price.scale",
+   "group": "product2",
+   "label": "Product 2 price size",
+   "type": "number",
+   "default": 100,
+   "min": 60,
+   "max": 110,
+   "step": 5,
+   "unit": "%",
+   "for": "product2.price"
+  },
+  {
+   "id": "product2.oldPrice",
+   "group": "product2",
+   "label": "Product 2 old price",
+   "type": "text",
+   "default": "$229.99",
+   "maxLines": 1,
+   "hint": "Leave empty to show one price"
+  },
+  {
+   "id": "product2.image",
+   "group": "product2",
+   "label": "Product 2 picture",
+   "type": "image",
+   "default": "../../library/products/speaker.png",
+   "scale": true
+  },
+  {
+   "id": "product2.image.scale",
+   "group": "product2",
+   "label": "Product 2 picture size",
+   "type": "number",
+   "default": 100,
+   "min": 50,
+   "max": 130,
+   "step": 5,
+   "unit": "%",
+   "for": "product2.image"
+  },
+  {
+   "id": "product3.title",
+   "group": "product3",
+   "label": "Product 3 title",
+   "type": "text",
+   "default": "SPORT\nWATCH",
+   "maxLines": 2,
+   "multiline": true,
+   "scale": true
+  },
+  {
+   "id": "product3.title.scale",
+   "group": "product3",
+   "label": "Product 3 title size",
+   "type": "number",
+   "default": 100,
+   "min": 60,
+   "max": 130,
+   "step": 5,
+   "unit": "%",
+   "for": "product3.title"
+  },
+  {
+   "id": "product3.subtitle",
+   "group": "product3",
+   "label": "Product 3 subtitle",
+   "type": "text",
+   "default": "Seven days between charges",
+   "maxLines": 2,
+   "scale": true
+  },
+  {
+   "id": "product3.subtitle.scale",
+   "group": "product3",
+   "label": "Product 3 subtitle size",
+   "type": "number",
+   "default": 100,
+   "min": 60,
+   "max": 130,
+   "step": 5,
+   "unit": "%",
+   "for": "product3.subtitle"
+  },
+  {
+   "id": "product3.body",
+   "group": "product3",
+   "label": "Product 3 description",
+   "type": "text",
+   "default": "Heart rate, sleep and route tracking on a display you can read in full sun. Safe to 50 metres.",
+   "maxLines": 4,
+   "multiline": true,
+   "scale": true
+  },
+  {
+   "id": "product3.body.scale",
+   "group": "product3",
+   "label": "Product 3 description size",
+   "type": "number",
+   "default": 100,
+   "min": 60,
+   "max": 130,
+   "step": 5,
+   "unit": "%",
+   "for": "product3.body"
+  },
+  {
+   "id": "product3.price",
+   "group": "product3",
+   "label": "Product 3 price",
+   "type": "text",
+   "default": "$199.99",
+   "maxLines": 1,
+   "scale": true
+  },
+  {
+   "id": "product3.price.scale",
+   "group": "product3",
+   "label": "Product 3 price size",
+   "type": "number",
+   "default": 100,
+   "min": 60,
+   "max": 110,
+   "step": 5,
+   "unit": "%",
+   "for": "product3.price"
+  },
+  {
+   "id": "product3.oldPrice",
+   "group": "product3",
+   "label": "Product 3 old price",
+   "type": "text",
+   "default": "$259.99",
+   "maxLines": 1,
+   "hint": "Leave empty to show one price"
+  },
+  {
+   "id": "product3.image",
+   "group": "product3",
+   "label": "Product 3 picture",
+   "type": "image",
+   "default": "../../library/products/watch.png",
+   "scale": true
+  },
+  {
+   "id": "product3.image.scale",
+   "group": "product3",
+   "label": "Product 3 picture size",
+   "type": "number",
+   "default": 100,
+   "min": 50,
+   "max": 130,
+   "step": 5,
+   "unit": "%",
+   "for": "product3.image"
+  },
+  {
+   "id": "product4.title",
+   "group": "product4",
+   "label": "Product 4 title",
+   "type": "text",
+   "default": "SLIM\nLAPTOP",
+   "maxLines": 2,
+   "multiline": true,
+   "scale": true
+  },
+  {
+   "id": "product4.title.scale",
+   "group": "product4",
+   "label": "Product 4 title size",
+   "type": "number",
+   "default": 100,
+   "min": 60,
+   "max": 130,
+   "step": 5,
+   "unit": "%",
+   "for": "product4.title"
+  },
+  {
+   "id": "product4.subtitle",
+   "group": "product4",
+   "label": "Product 4 subtitle",
+   "type": "text",
+   "default": "Leave the charger at home",
+   "maxLines": 2,
+   "scale": true
+  },
+  {
+   "id": "product4.subtitle.scale",
+   "group": "product4",
+   "label": "Product 4 subtitle size",
+   "type": "number",
+   "default": 100,
+   "min": 60,
+   "max": 130,
+   "step": 5,
+   "unit": "%",
+   "for": "product4.subtitle"
+  },
+  {
+   "id": "product4.body",
+   "group": "product4",
+   "label": "Product 4 description",
+   "type": "text",
+   "default": "A 14-inch display, silent cooling and a full working day of battery in just 1.2 kilograms.",
+   "maxLines": 4,
+   "multiline": true,
+   "scale": true
+  },
+  {
+   "id": "product4.body.scale",
+   "group": "product4",
+   "label": "Product 4 description size",
+   "type": "number",
+   "default": 100,
+   "min": 60,
+   "max": 130,
+   "step": 5,
+   "unit": "%",
+   "for": "product4.body"
+  },
+  {
+   "id": "product4.price",
+   "group": "product4",
+   "label": "Product 4 price",
+   "type": "text",
+   "default": "$1,099",
+   "maxLines": 1,
+   "scale": true
+  },
+  {
+   "id": "product4.price.scale",
+   "group": "product4",
+   "label": "Product 4 price size",
+   "type": "number",
+   "default": 100,
+   "min": 60,
+   "max": 110,
+   "step": 5,
+   "unit": "%",
+   "for": "product4.price"
+  },
+  {
+   "id": "product4.oldPrice",
+   "group": "product4",
+   "label": "Product 4 old price",
+   "type": "text",
+   "default": "$1,299",
+   "maxLines": 1,
+   "hint": "Leave empty to show one price"
+  },
+  {
+   "id": "product4.image",
+   "group": "product4",
+   "label": "Product 4 picture",
+   "type": "image",
+   "default": "../../library/products/laptop.png",
+   "scale": true
+  },
+  {
+   "id": "product4.image.scale",
+   "group": "product4",
+   "label": "Product 4 picture size",
+   "type": "number",
+   "default": 100,
+   "min": 50,
+   "max": 130,
+   "step": 5,
+   "unit": "%",
+   "for": "product4.image"
+  },
+  {
+   "id": "logo",
+   "group": "brand",
+   "label": "Logo",
+   "type": "image",
+   "default": "../../library/logos/velquist.svg",
+   "scale": true
+  },
+  {
+   "id": "logo.scale",
+   "group": "brand",
+   "label": "Logo size",
+   "type": "number",
+   "default": 100,
+   "min": 50,
+   "max": 150,
+   "step": 5,
+   "unit": "%",
+   "for": "logo"
+  },
+  {
+   "id": "legal",
+   "group": "brand",
+   "label": "Legal line",
+   "type": "text",
+   "default": "Offer ends 31 January, while stocks last. Specifications may vary by region.",
+   "maxLines": 2,
+   "required": true
+  },
+  {
+   "id": "music",
+   "group": "brand",
+   "label": "Soundtrack",
+   "type": "audio",
+   "default": "../../library/audio/drive.m4a"
+  },
+  {
+   "id": "background1",
+   "group": "colours",
+   "label": "Product background",
+   "type": "color",
+   "default": "#61d3cf"
+  },
+  {
+   "id": "background2",
+   "group": "colours",
+   "label": "Text background",
+   "type": "color",
+   "default": "#383773"
+  },
+  {
+   "id": "text1",
+   "group": "colours",
+   "label": "Title colour",
+   "type": "color",
+   "default": "#ffffff"
+  },
+  {
+   "id": "text2",
+   "group": "colours",
+   "label": "Subtitle colour",
+   "type": "color",
+   "default": "#ffffff"
+  },
+  {
+   "id": "text3",
+   "group": "colours",
+   "label": "Description colour",
+   "type": "color",
+   "default": "#61d3cf"
+  },
+  {
+   "id": "tag1",
+   "group": "colours",
+   "label": "Price tag",
+   "type": "color",
+   "default": "#e74071"
+  },
+  {
+   "id": "tag2",
+   "group": "colours",
+   "label": "Price text",
+   "type": "color",
+   "default": "#ffffff"
+  },
+  {
+   "id": "endBackground",
+   "group": "colours",
+   "label": "Opening and closing background",
+   "type": "color",
+   "default": "#ffffff",
+   "locked": true,
+   "lockReason": "Stays white so the full-colour logo is always shown correctly"
+  }
+ ]
+}

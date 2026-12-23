@@ -1,0 +1,254 @@
+<!doctype html><meta charset="utf-8"><title>Lower third</title><style>html,body{margin:0;background:transparent;overflow:hidden}canvas{display:block;width:100vw;height:100vh;object-fit:contain}</style><canvas></canvas>
+<script type="module">
+import { createTemplate, expose, keyed, layoutText, fontStack, scriptFont, LOCALES } from '../../engine/core.js';
+
+const FAMILY = 'Bebas Neue';
+const CAP = 0.7;           // cap height of Bebas Neue, in em
+const OVERSHOOT = 0.012;   // how far round letters pass the cap height and baseline, in em
+const SCRIPT_SCALE = { 'Noto Sans Arabic': 0.8, 'Noto Sans JP': 0.82, 'Noto Sans Devanagari': 0.8 };
+const KERNING = (family) => (family === FAMILY ? 'none' : 'auto'); // the text layers have kerning off
+const SAFE = 0.05;
+const BASE_HOLD = 1;       // the "hold" value that plays at the original length
+
+// k: screen pixels per comp pixel. left: edge of the boxes. y: where the MOGRT's Position Y lands.
+const PLACE = {
+  '16x9': { k: 0.5, left: 297, y: 872.5 },
+  '1x1': { k: 0.6, left: 72, y: 905 },
+  '9x16': { k: 0.74, left: 72, y: 1420 },
+};
+
+const measurer = document.createElement('canvas').getContext('2d');
+const upper = (s, locale) => { try { return s.toLocaleUpperCase(locale); } catch { return s.toUpperCase(); } };
+const clean = (s) => String(s ?? '').replace(/[\s\u0000-\u001f]+/g, ' ').trim();
+const on = (v) => Number(v) > 0;
+// Reading direction of a text, from its first strong character. Bare numbers read left to right.
+const directionOf = (s) => (/^[\u200f\p{Script=Arabic}\p{Script=Hebrew}\p{Script=Syriac}\p{Script=Thaana}\p{Script=Nko}]/u.test(/[\u200e\u200f\p{L}]/u.exec(s)?.[0] ?? '') ? 'rtl' : 'ltr');
+// Phone numbers and prices keep their order inside right-to-left text. After a Latin word they already do.
+const NUMBERS = /(?<![\p{Script=Latin}\p{Nd}][\s\-(]?)(?:[+\p{Sc}]\s?\(?\p{Nd}(?:[\p{Nd}\s.,()\-]*\p{Nd})?|\(?\p{Nd}+\)?(?:[\s\-]\(?\p{Nd}+\)?)+)/gu;
+const keepNumbers = (line, direction) => (direction === 'rtl' ? line.replace(NUMBERS, '\u2066\u202d$&\u202c\u2069') : line);
+const pct = (v) => (Number(v) || 100) / 100;
+
+function reader(scene) {
+  const comp = (name) => scene.comps.find((c) => c.name === name);
+  const layer = (c, name) => c.layers.find((l) => l.name === name);
+  const at = (l, path, t = 0) => { const p = l.props[path]; return p.keys ? keyed(p.keys, t) : p.v; };
+  return { comp, layer, at };
+}
+
+// The MOGRT sizes everything from sourceRectAtTime: the ink bounds of the text.
+// A mirrored layout anchors text on the right, so it measures from the right edge.
+function inkOf({ lines, weight, family, size, leading, direction }, rtl) {
+  const S = 1000;
+  measurer.font = fontStack(family, weight, S);
+  measurer.direction = direction;
+  measurer.textAlign = rtl ? 'right' : 'left';
+  measurer.fontKerning = KERNING(family);
+  let l = Infinity, r = -Infinity, t = Infinity, b = -Infinity;
+  lines.forEach((s, i) => {
+    const m = measurer.measureText(s), y = i * leading * S;
+    const [start, end] = rtl ? [-m.actualBoundingBoxRight, m.actualBoundingBoxLeft] : [-m.actualBoundingBoxLeft, m.actualBoundingBoxRight];
+    l = Math.min(l, start); r = Math.max(r, end, start + 1);
+    t = Math.min(t, y - m.actualBoundingBoxAscent); b = Math.max(b, y + m.actualBoundingBoxDescent);
+  });
+  const f = size / S;
+  return { l: l * f, r: r * f, t: t * f, b: b * f };
+}
+
+// One line first, then two when a single line would have to shrink past `oneLineFloor`.
+function fit(raw, { size, maxWidth, locale, oneLineFloor }) {
+  const text = upper(clean(raw), locale);
+  const script = scriptFont(text), family = script ?? FAMILY, weight = script ? 700 : 400;
+  const full = size * (script ? SCRIPT_SCALE[script] : 1), leading = script ? 1.3 : 0.94;
+  const lay = (maxLines, minScale) => layoutText({ text, family, weight, size: full, maxWidth: maxWidth * (script ? 1 : 0.98), maxLines, minScale, locale });
+  let r = lay(1, oneLineFloor);
+  if (r.clipped) r = lay(2, 0.01);
+  const direction = directionOf(text);
+  return { text, direction, family, weight, leading, lines: r.lines.map((l) => keepNumbers(l, direction)), size: r.size, full, shrink: r.size / full };
+}
+
+function compose(scene, env) {
+  const { comp, layer, at } = reader(scene);
+  const main = comp('Lower third 01'), root = comp('LowerThird_01').layers[0];
+  const L = (n) => layer(main, n);
+  const v = env.values, place = PLACE[env.format];
+  const control = L('CONTROL').props;
+  const base = { x: control['Effects/Position X/Slider'].v, y: control['Effects/Position Y/Slider'].v };
+  const nameNull = { x: control['Effects/Main Text X Position/Slider'].v - 120, y: control['Effects/Main Text Y  Position/Slider'].v - 120 };
+  const roleNull = { x: control['Effects/SubText X Position/Slider'].v - 120, y: (Number(v['role.offset']) || 0) - 120 };
+
+  const rtl = LOCALES[env.locale]?.dir === 'rtl' || directionOf(clean(v.name)) === 'rtl';
+  const skewFx = L('Skew'), skewed = on(v.skew);
+  const lean = skewed ? Math.tan((at(skewFx, 'Effects/Transform/Skew') * Math.PI) / 180) : 0;
+  const pivot = at(skewFx, 'Effects/Transform/Anchor Point'), pivotTo = at(skewFx, 'Effects/Transform/Position');
+
+  const k = place.k * Math.max(0.05, pct(v.size));
+  const inset = skewed && env.format !== '16x9' ? 62 * k : 0;
+  const shiftX = ((Number(v.x) || 0) / 100) * env.w * (rtl ? -1 : 1);
+  const origin = { x: place.left - 6 * k + inset + shiftX, y: place.y + ((Number(v.y) || 0) / 100) * env.h };
+  const right = env.w * (1 - SAFE);
+  const reach = Math.max(env.w * 0.3, right - origin.x) / k;
+
+  // Layer-local coordinates to comp pixels measured from the MOGRT's Position.
+  const local = (l, parent, scale, axis, q) => parent[axis ? 'y' : 'x'] + at(l, 'Transform/Position', 99)[axis] + (q - at(l, 'Transform/Anchor Point', 99)[axis]) * scale;
+
+  const nameDoc = L('MainText').text, roleDoc = L('Subtext').text;
+  const box1 = L('Box 1'), box3 = L('Box 3'), box2 = L('Box 2'), stroke = L('Stroke');
+  const S1 = at(box1, 'Transform/Scale', 99).map((n) => n / 100), S2 = at(box2, 'Transform/Scale', 99).map((n) => n / 100);
+  const barShift = at(box2, 'Contents/Rectangle 1/Transform/Position');
+
+  const nameBox = (l, ink, pad, s) => ({
+    x0: local(l, nameNull, s, 0, ink.l - pad / 2), x1: local(l, nameNull, s, 0, ink.r + pad / 2),
+    y0: local(l, nameNull, S1[1], 1, ink.t - 5), y1: local(l, nameNull, S1[1], 1, ink.b + 5),
+  });
+  const roleBox = (ink, s) => ({
+    x0: local(box2, roleNull, s, 0, ink.l - 100 + barShift[0]), x1: local(box2, roleNull, s, 0, ink.r + 100 + barShift[0]),
+    y0: local(box2, roleNull, S2[1], 1, ink.t - 5 + barShift[1]), y1: local(box2, roleNull, S2[1], 1, ink.b + 5 + barShift[1]),
+  });
+  const zero = { l: 0, r: 0, t: 0, b: 0 };
+  const strokePad = 278, strokeWidth = at(stroke, 'Contents/Stroke 1/Stroke Width');
+  const strokeX = nameNull.x + at(stroke, 'Transform/Position')[0] - 7.5, strokeY = nameNull.y + at(stroke, 'Transform/Position')[1] + 7.5;
+
+  let name = null, role = null;
+  if (clean(v.name)) {
+    const maxWidth = Math.min((reach - nameBox(box3, zero, 260, S1[0]).x1) / S1[0], reach - strokeX - strokePad - strokeWidth);
+    name = fit(v.name, { size: nameDoc.font_size * pct(v['name.scale']), maxWidth, locale: env.locale, oneLineFloor: 0.68 });
+    const ink = inkOf(name, rtl);
+    const below = (name.lines.length - 1) * name.leading * name.size;
+    const cap = Math.min(CAP * name.size, CAP * name.full), deep = Math.max(0, ink.b - below - OVERSHOOT * name.full);
+    name.baseline = -nameDoc.baseline_shift - below - deep;
+    name.ink = { l: ink.l, r: ink.r, t: Math.min(ink.t, -cap) + name.baseline, b: Math.max(ink.b, below) + name.baseline };
+  }
+  if (clean(v.role) && on(v['role.show'])) {
+    const boxLeft = roleDoc.box_text_pos[0], z = S2[0];
+    const maxWidth = (reach - roleBox({ ...zero, r: boxLeft }, z).x1);
+    role = fit(v.role, { size: roleDoc.font_size * z * pct(v['role.scale']), maxWidth, locale: env.locale, oneLineFloor: 0.7 });
+    role.size /= z; role.full /= z;
+    const ink = inkOf(role, rtl);
+    const below = (role.lines.length - 1) * role.leading * role.size;
+    const cap = CAP * role.size, tall = Math.max(0, -ink.t - cap - OVERSHOOT * role.full);
+    role.baseline = roleDoc.box_text_pos[1] - roleDoc.baseline_shift + cap + tall;
+    role.left = boxLeft;
+    role.ink = { l: ink.l + boxLeft, r: ink.r + boxLeft, t: Math.min(ink.t, -cap) + role.baseline, b: Math.max(ink.b, below) + role.baseline };
+  }
+
+  const X = (x) => { const s = origin.x + x * k; return rtl ? env.w - s : s; };
+  const Y = (y) => origin.y + y * k;
+  const flip = rtl ? -1 : 1;
+  const leanX = X(pivot[0] - base.x), leanY = Y(pivot[1] - base.y);
+  const slant = skewed ? [1, 0, lean * flip, 1, (pivotTo[0] - pivot[0]) * k * flip - lean * flip * leanY, (pivotTo[1] - pivot[1]) * k] : null;
+
+  const rests = [];
+  if (name) rests.push({ slot: 'name', ...nameBox(box3, name.ink, 260, S1[0]) });
+  if (role) rests.push({ slot: 'role', ...roleBox(role.ink, S2[0]) });
+  const bounds = rests.map((b) => {
+    const xs = [X(b.x0), X(b.x1)], ys = [Y(b.y0), Y(b.y1)];
+    const pts = xs.flatMap((x) => ys.map((y) => (slant ? [x + slant[2] * y + slant[4], y + slant[5]] : [x, y])));
+    return { slot: b.slot, x0: Math.min(...pts.map((p) => p[0])), x1: Math.max(...pts.map((p) => p[0])), y0: Math.min(...pts.map((p) => p[1])), y1: Math.max(...pts.map((p) => p[1])) };
+  });
+
+  const textX = (l, parent, t) => (q) => parent.x + at(l, 'Transform/Position', t)[0] + (q - at(l, 'Transform/Anchor Point', t)[0]) * (at(l, 'Transform/Scale')[0] / 100);
+  const textY = (l, parent) => (q) => parent.y + at(l, 'Transform/Position', 99)[1] + (q - at(l, 'Transform/Anchor Point', 99)[1]) * (at(l, 'Transform/Scale')[1] / 100);
+
+  const rect = (ctx, b) => { const a = X(b.x0), c = X(b.x1); ctx.beginPath(); ctx.rect(Math.min(a, c), Y(b.y0), Math.abs(c - a), (b.y1 - b.y0) * k); };
+  const write = (ctx, block, px, x, y, color) => {
+    ctx.fillStyle = color;
+    ctx.font = fontStack(block.family, block.weight, block.size * px);
+    ctx.direction = block.direction; ctx.textAlign = rtl ? 'right' : 'left'; ctx.textBaseline = 'alphabetic'; ctx.fontKerning = KERNING(block.family);
+    block.lines.forEach((s, i) => ctx.fillText(s, X(x), Y(y) + i * block.leading * block.size * px));
+  };
+
+  const trimLine = (ctx, t) => {
+    const w = name.ink.r - name.ink.l + strokePad, h = name.ink.b - name.ink.t + 70, around = 2 * (w + h);
+    const from = at(stroke, 'Contents/Trim Paths 1/Start', t), to = at(stroke, 'Contents/Trim Paths 1/End', t);
+    if (Math.abs(to - from) < 1e-3) return;
+    // The offset expression starts the trim 2 degrees past the leading top corner.
+    const a = (from / 100 + 2 / 360) * around, b = (to / 100 + 2 / 360) * around;
+    const point = (d) => (d <= w ? [strokeX + d, strokeY - h] : [strokeX + w, strokeY - h + (d - w)]);
+    const path = [point(a), ...(a < w && b > w ? [point(w)] : []), point(b)];
+    ctx.beginPath();
+    path.forEach(([x, y], i) => ctx[i ? 'lineTo' : 'moveTo'](X(x), Y(y)));
+    ctx.strokeStyle = v.stroke; ctx.lineWidth = strokeWidth * k; ctx.lineCap = 'butt'; ctx.lineJoin = 'miter';
+    ctx.stroke();
+  };
+
+  const remap = root.props['Time Remap'].keys, holdFrom = remap[1].t, holdTo = remap[2].t;
+  const draw = (ctx, time) => {
+    const extra = env.duration ? env.duration - env.manifest.duration : 0;
+    const now = time < holdFrom ? time : time < holdTo + extra ? holdFrom : time - extra;
+    if (now >= root.out) return;
+    const t = keyed(remap, now), live = (l) => t >= l.in - 1e-6;
+    ctx.save();
+    if (slant) ctx.transform(...slant);
+    if (role) {
+      const b = roleBox(role.ink, at(box2, 'Transform/Scale', t)[0] / 100), text = L('Subtext');
+      ctx.save();
+      rect(ctx, b); ctx.fillStyle = v.box2; ctx.fill(); ctx.clip();
+      write(ctx, role, k * S2[1], textX(text, roleNull, t)(role.left), textY(text, roleNull)(role.baseline), v.text2);
+      ctx.restore();
+    }
+    if (name) {
+      rect(ctx, nameBox(box3, name.ink, 260, at(box3, 'Transform/Scale', t)[0] / 100)); ctx.fillStyle = v.box2; ctx.fill();
+      if (live(box1)) {
+        const text = L('MainText');
+        ctx.save();
+        rect(ctx, nameBox(box1, name.ink, 200, at(box1, 'Transform/Scale', t)[0] / 100)); ctx.fillStyle = v.box1; ctx.fill(); ctx.clip();
+        write(ctx, name, k, textX(text, nameNull, t)(0), textY(text, nameNull)(name.baseline), v.text1);
+        ctx.restore();
+      }
+      if (on(v['stroke.show']) && live(stroke)) trimLine(ctx, t);
+    }
+    ctx.restore();
+  };
+  return { draw, bounds, name, role, px: { name: name && name.size * k, role: role && role.size * k * S2[1] } };
+}
+
+function luminance(hex) {
+  const n = /^#?([0-9a-f]{6})/i.exec(String(hex))?.[1];
+  if (!n) return null;
+  const [r, g, b] = [0, 2, 4].map((i) => parseInt(n.slice(i, i + 2), 16) / 255).map((c) => (c <= 0.04045 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4));
+  return 0.2126 * r + 0.7152 * g + 0.0722 * b;
+}
+function contrast(a, b) {
+  const [p, q] = [luminance(a), luminance(b)];
+  return p === null || q === null ? 21 : (Math.max(p, q) + 0.05) / (Math.min(p, q) + 0.05);
+}
+
+function check(env) {
+  const { name, role, bounds, px } = env.layout, v = env.values, issues = [], time = 2.5;
+  const add = (slot, level, type, message) => issues.push({ slot, level, type, message, time });
+  for (const [slot, block, label, least, comfortable] of [['name', name, 'Name', 34, 44], ['role', role, 'Role', 18, 22]]) {
+    if (!block || px[slot] >= comfortable) continue;
+    const tooSmall = px[slot] < least;
+    if (tooSmall && block.shrink < 0.9) add(slot, 'error', 'overflow', `${label} is too long to fit at a readable size`);
+    else add(slot, tooSmall ? 'error' : 'warning', 'small', `${label} is hard to read at this size`);
+  }
+  for (const b of bounds) {
+    const out = b.x0 < -1 || b.y0 < -1 || b.x1 > env.w + 1 || b.y1 > env.h + 1;
+    const mx = env.w * SAFE - 1, my = env.h * SAFE - 1;
+    const label = b.slot === 'name' ? 'Name bar' : 'Role bar';
+    if (out) add(b.slot, 'error', 'safe-area', `${label} runs off the screen`);
+    else if (b.x0 < mx || b.y0 < my || b.x1 > env.w - mx || b.y1 > env.h - my) add(b.slot, 'warning', 'safe-area', `${label} is outside the safe area`);
+  }
+  if (name && contrast(v.text1, v.box1) < 3) add('text1', 'warning', 'contrast', 'Name is hard to read on its bar');
+  if (role && contrast(v.text2, v.box2) < 2.5) add('text2', 'warning', 'contrast', 'Role is hard to read on its bar');
+  return issues;
+}
+
+const holdOf = (env) => Math.min(15, Math.max(BASE_HOLD, Number(env.values.hold) || BASE_HOLD));
+
+expose(fetch('./scene.json').then((r) => r.json()).then((scene) => createTemplate({
+  manifestUrl: './manifest.json',
+  fonts: [FAMILY],
+  duration: (env) => env.manifest.duration + holdOf(env) - BASE_HOLD,
+  prepare(env) { env.layout = compose(scene, env); },
+  draw(ctx, t, env) {
+    const bg = env.images.background;
+    if (bg) {
+      const s = Math.max(env.w / bg.naturalWidth, env.h / bg.naturalHeight), w = bg.naturalWidth * s, h = bg.naturalHeight * s;
+      ctx.drawImage(bg, (env.w - w) / 2, (env.h - h) / 2, w, h);
+    }
+    env.layout.draw(ctx, t);
+  },
+  check,
+})));
+</script>

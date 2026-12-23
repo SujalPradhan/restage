@@ -1,0 +1,19 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>Product promo</title>
+<style>html,body{margin:0;background:transparent;overflow:hidden}canvas{display:block;width:100vw;height:100vh;object-fit:contain}</style>
+<canvas></canvas>
+<script type="module">
+import { createTemplate, expose } from '../../engine/core.js';
+import { drawComp } from './renderer.js';
+import { compose, inspect } from './layout.js';
+
+const scene = fetch('./scene.json').then((r) => r.json());
+expose(createTemplate({
+  manifestUrl: './manifest.json',
+  fonts: ['Lato', 'Bebas Neue'],
+  async prepare(env) { env.composed = compose(await scene, env); },
+  draw(ctx, t, env) { drawComp(ctx, env.composed.main, t, env.composed.links); },
+  check: (env) => inspect(env.composed, env),
+}));
+</script>

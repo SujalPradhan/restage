@@ -1,0 +1,183 @@
+{
+  "id": "corporate-slideshow",
+  "reference": "524/ref.mp4",
+  "format": "16x9",
+  "values": {
+    "opener.title": "CORPORATE SLIDESHOW",
+    "opener.subtitle": "PREMIERE PRO TEMPLATE",
+    "end.tagline": "YOUR TAGLINE",
+    "logo": "",
+    "scene1.line1": "BUSINESS",
+    "scene1.line2": "PURPOSES",
+    "scene2.line1": "FAST",
+    "scene2.line2": "RENDER",
+    "scene3.line1": "AWESOME",
+    "scene3.line2": "DESIGN",
+    "scene4.line1": "CLEAN",
+    "scene4.line2": "CORPORATE",
+    "scene5.line1": "EASY TO",
+    "scene5.line2": "CUSTOMIZE",
+    "scene6.line1": "BUSINESS",
+    "scene6.line2": "TEMPLATE",
+    "scene7.line1": "YOUR",
+    "scene7.line2": "SUCCESS",
+    "scene8.line1": "CREATIVE",
+    "scene8.line2": "IDEA",
+    "scene9.line1": "ELEGANT",
+    "scene9.line2": "STYLE"
+  },
+  "samples": 6,
+  "times": [
+    5.8,
+    6.05,
+    6.3,
+    6.55,
+    7.9,
+    9.7,
+    9.95,
+    10.2,
+    10.45,
+    11.8,
+    13.9,
+    14.15,
+    14.4,
+    14.65,
+    16.0,
+    17.9,
+    18.15,
+    18.4,
+    18.65,
+    20.0,
+    21.9,
+    22.15,
+    22.4,
+    22.65,
+    24.0,
+    25.9,
+    26.15,
+    26.4,
+    26.65,
+    28.0,
+    29.9,
+    30.15,
+    30.4,
+    30.65,
+    32.0,
+    34.0,
+    34.25,
+    34.5,
+    34.75,
+    36.1,
+    37.8,
+    38.05,
+    38.3,
+    38.55,
+    39.9
+  ],
+  "range": [
+    5,
+    41
+  ],
+  "only": [
+    {
+      "box": [
+        80,
+        536,
+        504,
+        488
+      ],
+      "from": 5.6,
+      "to": 8.5,
+      "why": "title panel, scene 1"
+    },
+    {
+      "box": [
+        96,
+        628,
+        436,
+        420
+      ],
+      "from": 9.5,
+      "to": 12.4,
+      "why": "title panel, scene 2"
+    },
+    {
+      "box": [
+        1400,
+        628,
+        432,
+        416
+      ],
+      "from": 13.7,
+      "to": 16.6,
+      "why": "title panel, scene 3"
+    },
+    {
+      "box": [
+        48,
+        344,
+        436,
+        424
+      ],
+      "from": 17.7,
+      "to": 20.6,
+      "why": "title panel, scene 4"
+    },
+    {
+      "box": [
+        1400,
+        584,
+        432,
+        424
+      ],
+      "from": 21.7,
+      "to": 24.6,
+      "why": "title panel, scene 5"
+    },
+    {
+      "box": [
+        1408,
+        100,
+        436,
+        424
+      ],
+      "from": 25.7,
+      "to": 28.6,
+      "why": "title panel, scene 6"
+    },
+    {
+      "box": [
+        64,
+        572,
+        432,
+        424
+      ],
+      "from": 29.7,
+      "to": 32.6,
+      "why": "title panel, scene 7"
+    },
+    {
+      "box": [
+        1368,
+        612,
+        436,
+        420
+      ],
+      "from": 33.8,
+      "to": 36.7,
+      "why": "title panel, scene 8"
+    },
+    {
+      "box": [
+        76,
+        60,
+        432,
+        420
+      ],
+      "from": 37.6,
+      "to": 40.5,
+      "why": "title panel, scene 9"
+    }
+  ],
+  "notes": "The stock footage is not part of the project, so only the title panels are compared. They are opaque and carry the main motion."
+}

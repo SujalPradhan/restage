@@ -1,0 +1,732 @@
+{
+ "id": "corporate-slideshow",
+ "name": "Corporate slideshow",
+ "tagline": "Company results in eleven scenes",
+ "source": {
+  "app": "Premiere Pro",
+  "file": "Corporate Slideshow.prproj",
+  "credit": "Mixkit",
+  "creditUrl": "https://mixkit.co/free-premiere-pro-templates/city-slideshow-524/",
+  "fonts": [
+   "Montserrat"
+  ],
+  "substitutions": [
+   {
+    "from": "Montserrat (older release)",
+    "to": "Montserrat",
+    "reason": "The current release has tighter kerning, so some titles are up to 5 percent narrower."
+   }
+  ],
+  "notes": [
+   "All 11 sections of the original are included: opener, nine content scenes and the closing logo scene, with all nine matte transitions.",
+   "Timing, easing, positions, crops, colours and font sizes are read from the project file. scene.json is that data.",
+   "The stock clips in the project (transitions, dots, squares, ticks, hairlines, light leak) are redrawn in code, not copied. The light leak is an approximation.",
+   "The original uses moving footage behind each scene. Here a still picture drifts slowly instead.",
+   "The colour grade on the opener footage is left off so your picture keeps its own colours.",
+   "The legal line is not in the original. It was added to the closing scene, with a dark fade behind it and the dots dimmed around it.",
+   "Body text and captions have a soft shade behind them that the original does not have. It is stronger over bright or busy pictures.",
+   "Square and vertical layouts are new. The original is landscape only.",
+   "To drop a scene, clear its two title lines, text and picture. The scene before it stays on screen longer, so the film keeps its length."
+  ]
+ },
+ "duration": 44.36,
+ "fps": 30,
+ "posterTime": 7.6,
+ "formats": [
+  "16x9",
+  "1x1",
+  "9x16"
+ ],
+ "groups": [
+  {
+   "id": "opener",
+   "label": "Opener",
+   "time": 4.1
+  },
+  {
+   "id": "scene1",
+   "label": "Scene 1",
+   "time": 7.6
+  },
+  {
+   "id": "scene2",
+   "label": "Scene 2",
+   "time": 11.5
+  },
+  {
+   "id": "scene3",
+   "label": "Scene 3",
+   "time": 15.7
+  },
+  {
+   "id": "scene4",
+   "label": "Scene 4",
+   "time": 19.7
+  },
+  {
+   "id": "scene5",
+   "label": "Scene 5",
+   "time": 23.7
+  },
+  {
+   "id": "scene6",
+   "label": "Scene 6",
+   "time": 27.7
+  },
+  {
+   "id": "scene7",
+   "label": "Scene 7",
+   "time": 31.7
+  },
+  {
+   "id": "scene8",
+   "label": "Scene 8",
+   "time": 35.8
+  },
+  {
+   "id": "scene9",
+   "label": "Scene 9",
+   "time": 39.6
+  },
+  {
+   "id": "end",
+   "label": "Closing",
+   "time": 42.8
+  },
+  {
+   "id": "brand",
+   "label": "Brand",
+   "time": 7.6
+  }
+ ],
+ "slots": [
+  {
+   "id": "opener.title",
+   "group": "opener",
+   "label": "Title",
+   "type": "text",
+   "default": "ANNUAL RESULTS 2026",
+   "maxLines": 2,
+   "required": true,
+   "scale": true
+  },
+  {
+   "id": "opener.title.scale",
+   "group": "opener",
+   "label": "Title size",
+   "type": "number",
+   "default": 100,
+   "min": 60,
+   "max": 130,
+   "step": 5,
+   "unit": "%",
+   "for": "opener.title"
+  },
+  {
+   "id": "opener.subtitle",
+   "group": "opener",
+   "label": "Subtitle",
+   "type": "text",
+   "default": "YEAR IN REVIEW",
+   "maxLines": 1
+  },
+  {
+   "id": "opener.image",
+   "group": "opener",
+   "label": "Picture",
+   "type": "image",
+   "default": "../../library/scenes/tower.jpg"
+  },
+  {
+   "id": "scene1.line1",
+   "group": "scene1",
+   "label": "First line",
+   "type": "text",
+   "default": "STEADY",
+   "maxLines": 1,
+   "scale": true
+  },
+  {
+   "id": "scene1.line1.scale",
+   "group": "scene1",
+   "label": "First line size",
+   "type": "number",
+   "default": 100,
+   "min": 60,
+   "max": 130,
+   "step": 5,
+   "unit": "%",
+   "for": "scene1.line1"
+  },
+  {
+   "id": "scene1.line2",
+   "group": "scene1",
+   "label": "Second line",
+   "type": "text",
+   "default": "GROWTH",
+   "maxLines": 1,
+   "scale": true
+  },
+  {
+   "id": "scene1.line2.scale",
+   "group": "scene1",
+   "label": "Second line size",
+   "type": "number",
+   "default": 100,
+   "min": 60,
+   "max": 130,
+   "step": 5,
+   "unit": "%",
+   "for": "scene1.line2"
+  },
+  {
+   "id": "scene1.body",
+   "group": "scene1",
+   "label": "Text",
+   "type": "text",
+   "default": "Revenue rose 8 percent to €412 million, with every region ahead of last year. Recurring income now makes up 61 percent of the total, which gives us a stable base for the years ahead.",
+   "maxLines": 8,
+   "multiline": true
+  },
+  {
+   "id": "scene1.image",
+   "group": "scene1",
+   "label": "Picture",
+   "type": "image",
+   "default": "../../library/scenes/desk.jpg"
+  },
+  {
+   "id": "scene2.line1",
+   "group": "scene2",
+   "label": "First line",
+   "type": "text",
+   "default": "CLEAR",
+   "maxLines": 1,
+   "scale": true
+  },
+  {
+   "id": "scene2.line1.scale",
+   "group": "scene2",
+   "label": "First line size",
+   "type": "number",
+   "default": 100,
+   "min": 60,
+   "max": 130,
+   "step": 5,
+   "unit": "%",
+   "for": "scene2.line1"
+  },
+  {
+   "id": "scene2.line2",
+   "group": "scene2",
+   "label": "Second line",
+   "type": "text",
+   "default": "STRATEGY",
+   "maxLines": 1,
+   "scale": true
+  },
+  {
+   "id": "scene2.line2.scale",
+   "group": "scene2",
+   "label": "Second line size",
+   "type": "number",
+   "default": 100,
+   "min": 60,
+   "max": 130,
+   "step": 5,
+   "unit": "%",
+   "for": "scene2.line2"
+  },
+  {
+   "id": "scene2.body",
+   "group": "scene2",
+   "label": "Text",
+   "type": "text",
+   "default": "Three priorities guided the year: serve clients faster, simplify how we work and invest where demand is growing. Each one is on schedule.",
+   "maxLines": 8,
+   "multiline": true
+  },
+  {
+   "id": "scene2.image",
+   "group": "scene2",
+   "label": "Picture",
+   "type": "image",
+   "default": "../../library/scenes/office.jpg"
+  },
+  {
+   "id": "scene3.line1",
+   "group": "scene3",
+   "label": "First line",
+   "type": "text",
+   "default": "STRONG",
+   "maxLines": 1,
+   "scale": true
+  },
+  {
+   "id": "scene3.line1.scale",
+   "group": "scene3",
+   "label": "First line size",
+   "type": "number",
+   "default": 100,
+   "min": 60,
+   "max": 130,
+   "step": 5,
+   "unit": "%",
+   "for": "scene3.line1"
+  },
+  {
+   "id": "scene3.line2",
+   "group": "scene3",
+   "label": "Second line",
+   "type": "text",
+   "default": "BALANCE",
+   "maxLines": 1,
+   "scale": true
+  },
+  {
+   "id": "scene3.line2.scale",
+   "group": "scene3",
+   "label": "Second line size",
+   "type": "number",
+   "default": 100,
+   "min": 60,
+   "max": 130,
+   "step": 5,
+   "unit": "%",
+   "for": "scene3.line2"
+  },
+  {
+   "id": "scene3.body",
+   "group": "scene3",
+   "label": "Text",
+   "type": "text",
+   "default": "Net debt fell for the third year in a row. The operating margin reached 17.4 percent and the board proposes a dividend of 1.20 euros per share.",
+   "maxLines": 8,
+   "multiline": true
+  },
+  {
+   "id": "scene3.image",
+   "group": "scene3",
+   "label": "Picture",
+   "type": "image",
+   "default": "../../library/scenes/boardroom.jpg"
+  },
+  {
+   "id": "scene4.line1",
+   "group": "scene4",
+   "label": "First line",
+   "type": "text",
+   "default": "LASTING",
+   "maxLines": 1,
+   "scale": true
+  },
+  {
+   "id": "scene4.line1.scale",
+   "group": "scene4",
+   "label": "First line size",
+   "type": "number",
+   "default": 100,
+   "min": 60,
+   "max": 130,
+   "step": 5,
+   "unit": "%",
+   "for": "scene4.line1"
+  },
+  {
+   "id": "scene4.line2",
+   "group": "scene4",
+   "label": "Second line",
+   "type": "text",
+   "default": "CAPITAL",
+   "maxLines": 1,
+   "scale": true
+  },
+  {
+   "id": "scene4.line2.scale",
+   "group": "scene4",
+   "label": "Second line size",
+   "type": "number",
+   "default": 100,
+   "min": 60,
+   "max": 130,
+   "step": 5,
+   "unit": "%",
+   "for": "scene4.line2"
+  },
+  {
+   "id": "scene4.body",
+   "group": "scene4",
+   "label": "Text",
+   "type": "text",
+   "default": "Client assets grew to €38 billion. New mandates came from pension funds, family offices and city authorities.",
+   "maxLines": 8,
+   "multiline": true
+  },
+  {
+   "id": "scene4.image",
+   "group": "scene4",
+   "label": "Picture",
+   "type": "image",
+   "default": "../../library/scenes/skyline.jpg"
+  },
+  {
+   "id": "scene5.line1",
+   "group": "scene5",
+   "label": "First line",
+   "type": "text",
+   "default": "CLOSER TO",
+   "maxLines": 1,
+   "scale": true
+  },
+  {
+   "id": "scene5.line1.scale",
+   "group": "scene5",
+   "label": "First line size",
+   "type": "number",
+   "default": 100,
+   "min": 60,
+   "max": 130,
+   "step": 5,
+   "unit": "%",
+   "for": "scene5.line1"
+  },
+  {
+   "id": "scene5.line2",
+   "group": "scene5",
+   "label": "Second line",
+   "type": "text",
+   "default": "CLIENTS",
+   "maxLines": 1,
+   "scale": true
+  },
+  {
+   "id": "scene5.line2.scale",
+   "group": "scene5",
+   "label": "Second line size",
+   "type": "number",
+   "default": 100,
+   "min": 60,
+   "max": 130,
+   "step": 5,
+   "unit": "%",
+   "for": "scene5.line2"
+  },
+  {
+   "id": "scene5.body",
+   "group": "scene5",
+   "label": "Text",
+   "type": "text",
+   "default": "Nine new branches opened this year. Client satisfaction rose to 92 percent and the average reply time dropped to under four hours.",
+   "maxLines": 8,
+   "multiline": true
+  },
+  {
+   "id": "scene5.image",
+   "group": "scene5",
+   "label": "Picture",
+   "type": "image",
+   "default": "../../library/scenes/atrium.jpg"
+  },
+  {
+   "id": "scene6.line1",
+   "group": "scene6",
+   "label": "First line",
+   "type": "text",
+   "default": "SMARTER",
+   "maxLines": 1,
+   "scale": true
+  },
+  {
+   "id": "scene6.line1.scale",
+   "group": "scene6",
+   "label": "First line size",
+   "type": "number",
+   "default": 100,
+   "min": 60,
+   "max": 130,
+   "step": 5,
+   "unit": "%",
+   "for": "scene6.line1"
+  },
+  {
+   "id": "scene6.line2",
+   "group": "scene6",
+   "label": "Second line",
+   "type": "text",
+   "default": "OPERATIONS",
+   "maxLines": 1,
+   "scale": true
+  },
+  {
+   "id": "scene6.line2.scale",
+   "group": "scene6",
+   "label": "Second line size",
+   "type": "number",
+   "default": 100,
+   "min": 60,
+   "max": 130,
+   "step": 5,
+   "unit": "%",
+   "for": "scene6.line2"
+  },
+  {
+   "id": "scene6.body",
+   "group": "scene6",
+   "label": "Text",
+   "type": "text",
+   "default": "One shared platform replaced eleven older systems. The monthly close now takes three days instead of nine, with fewer manual checks.",
+   "maxLines": 8,
+   "multiline": true
+  },
+  {
+   "id": "scene6.image",
+   "group": "scene6",
+   "label": "Picture",
+   "type": "image",
+   "default": "../../library/scenes/warehouse.jpg"
+  },
+  {
+   "id": "scene7.line1",
+   "group": "scene7",
+   "label": "First line",
+   "type": "text",
+   "default": "SKILLED",
+   "maxLines": 1,
+   "scale": true
+  },
+  {
+   "id": "scene7.line1.scale",
+   "group": "scene7",
+   "label": "First line size",
+   "type": "number",
+   "default": 100,
+   "min": 60,
+   "max": 130,
+   "step": 5,
+   "unit": "%",
+   "for": "scene7.line1"
+  },
+  {
+   "id": "scene7.line2",
+   "group": "scene7",
+   "label": "Second line",
+   "type": "text",
+   "default": "PEOPLE",
+   "maxLines": 1,
+   "scale": true
+  },
+  {
+   "id": "scene7.line2.scale",
+   "group": "scene7",
+   "label": "Second line size",
+   "type": "number",
+   "default": 100,
+   "min": 60,
+   "max": 130,
+   "step": 5,
+   "unit": "%",
+   "for": "scene7.line2"
+  },
+  {
+   "id": "scene7.body",
+   "group": "scene7",
+   "label": "Text",
+   "type": "text",
+   "default": "We welcomed 340 new colleagues and doubled the training budget. Women now hold 44 percent of senior roles.",
+   "maxLines": 8,
+   "multiline": true
+  },
+  {
+   "id": "scene7.image",
+   "group": "scene7",
+   "label": "Picture",
+   "type": "image",
+   "default": "../../library/scenes/lab.jpg"
+  },
+  {
+   "id": "scene8.line1",
+   "group": "scene8",
+   "label": "First line",
+   "type": "text",
+   "default": "DIGITAL",
+   "maxLines": 1,
+   "scale": true
+  },
+  {
+   "id": "scene8.line1.scale",
+   "group": "scene8",
+   "label": "First line size",
+   "type": "number",
+   "default": 100,
+   "min": 60,
+   "max": 130,
+   "step": 5,
+   "unit": "%",
+   "for": "scene8.line1"
+  },
+  {
+   "id": "scene8.line2",
+   "group": "scene8",
+   "label": "Second line",
+   "type": "text",
+   "default": "SERVICE",
+   "maxLines": 1,
+   "scale": true
+  },
+  {
+   "id": "scene8.line2.scale",
+   "group": "scene8",
+   "label": "Second line size",
+   "type": "number",
+   "default": 100,
+   "min": 60,
+   "max": 130,
+   "step": 5,
+   "unit": "%",
+   "for": "scene8.line2"
+  },
+  {
+   "id": "scene8.body",
+   "group": "scene8",
+   "label": "Text",
+   "type": "text",
+   "default": "Seven in ten clients use the new app every week. Payments, reports and advice sit in one place and are available day and night.",
+   "maxLines": 8,
+   "multiline": true
+  },
+  {
+   "id": "scene8.image",
+   "group": "scene8",
+   "label": "Picture",
+   "type": "image",
+   "default": "../../library/scenes/night-city.jpg"
+  },
+  {
+   "id": "scene9.line1",
+   "group": "scene9",
+   "label": "First line",
+   "type": "text",
+   "default": "LOOKING",
+   "maxLines": 1,
+   "scale": true
+  },
+  {
+   "id": "scene9.line1.scale",
+   "group": "scene9",
+   "label": "First line size",
+   "type": "number",
+   "default": 100,
+   "min": 60,
+   "max": 130,
+   "step": 5,
+   "unit": "%",
+   "for": "scene9.line1"
+  },
+  {
+   "id": "scene9.line2",
+   "group": "scene9",
+   "label": "Second line",
+   "type": "text",
+   "default": "AHEAD",
+   "maxLines": 1,
+   "scale": true
+  },
+  {
+   "id": "scene9.line2.scale",
+   "group": "scene9",
+   "label": "Second line size",
+   "type": "number",
+   "default": 100,
+   "min": 60,
+   "max": 130,
+   "step": 5,
+   "unit": "%",
+   "for": "scene9.line2"
+  },
+  {
+   "id": "scene9.body",
+   "group": "scene9",
+   "label": "Text",
+   "type": "text",
+   "default": "For 2027 we expect revenue growth of 6 to 8 percent. We will keep investing in people, service and secure technology.",
+   "maxLines": 8,
+   "multiline": true
+  },
+  {
+   "id": "scene9.image",
+   "group": "scene9",
+   "label": "Picture",
+   "type": "image",
+   "default": "../../library/scenes/bridge.jpg"
+  },
+  {
+   "id": "end.tagline",
+   "group": "end",
+   "label": "Tagline",
+   "type": "text",
+   "default": "PROGRESS YOU CAN MEASURE",
+   "maxLines": 1
+  },
+  {
+   "id": "end.image",
+   "group": "end",
+   "label": "Picture",
+   "type": "image",
+   "default": "../../library/scenes/tower.jpg"
+  },
+  {
+   "id": "legal",
+   "group": "end",
+   "label": "Legal line",
+   "type": "text",
+   "default": "This film contains forward-looking statements. Actual results may differ. Past performance does not guarantee future returns.",
+   "maxLines": 3,
+   "multiline": true,
+   "required": true
+  },
+  {
+   "id": "logo",
+   "group": "brand",
+   "label": "Logo",
+   "type": "image",
+   "default": "../../library/logos/ortavo-light.svg"
+  },
+  {
+   "id": "panelStart",
+   "group": "brand",
+   "label": "Panel colour, start",
+   "type": "color",
+   "default": "#890784"
+  },
+  {
+   "id": "panelEnd",
+   "group": "brand",
+   "label": "Panel colour, end",
+   "type": "color",
+   "default": "#3741cb"
+  },
+  {
+   "id": "tint",
+   "group": "brand",
+   "label": "Picture tint",
+   "type": "color",
+   "default": "#599eb2"
+  },
+  {
+   "id": "text",
+   "group": "brand",
+   "label": "Text and line colour",
+   "type": "color",
+   "default": "#ffffff",
+   "locked": true,
+   "lockReason": "White keeps text readable over pictures"
+  },
+  {
+   "id": "music",
+   "group": "brand",
+   "label": "Soundtrack",
+   "type": "audio",
+   "default": "../../library/audio/drive.m4a"
+  }
+ ]
+}

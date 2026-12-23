@@ -1,0 +1,151 @@
+{
+  "brands": [
+    {
+      "id": "velquist",
+      "name": "Velquist",
+      "logo": "logos/velquist.svg",
+      "logoLight": "logos/velquist-light.svg",
+      "colors": {
+        "primary": "#15171C",
+        "secondary": "#FF5A36",
+        "accent": "#8B93A7"
+      }
+    },
+    {
+      "id": "ortavo",
+      "name": "Ortavo",
+      "logo": "logos/ortavo.svg",
+      "logoLight": "logos/ortavo-light.svg",
+      "colors": {
+        "primary": "#0E2A47",
+        "secondary": "#1F6FEB",
+        "accent": "#C8A25A"
+      }
+    },
+    {
+      "id": "numbrae",
+      "name": "Numbrae",
+      "logo": "logos/numbrae.svg",
+      "logoLight": "logos/numbrae-light.svg",
+      "colors": {
+        "primary": "#0B4F5C",
+        "secondary": "#19B5A5",
+        "accent": "#F2A65A"
+      }
+    }
+  ],
+  "products": [
+    {
+      "id": "headphones",
+      "label": "Headphones",
+      "src": "products/headphones.png",
+      "thumb": "products/thumbs/headphones.png"
+    },
+    {
+      "id": "speaker",
+      "label": "Speaker",
+      "src": "products/speaker.png",
+      "thumb": "products/thumbs/speaker.png"
+    },
+    {
+      "id": "watch",
+      "label": "Watch",
+      "src": "products/watch.png",
+      "thumb": "products/thumbs/watch.png"
+    },
+    {
+      "id": "laptop",
+      "label": "Laptop",
+      "src": "products/laptop.png",
+      "thumb": "products/thumbs/laptop.png"
+    },
+    {
+      "id": "inhaler",
+      "label": "Inhaler",
+      "src": "products/inhaler.png",
+      "thumb": "products/thumbs/inhaler.png"
+    },
+    {
+      "id": "monitor-patch",
+      "label": "Monitor patch",
+      "src": "products/monitor-patch.png",
+      "thumb": "products/thumbs/monitor-patch.png"
+    }
+  ],
+  "scenes": [
+    {
+      "id": "tower",
+      "label": "Tower",
+      "src": "scenes/tower.jpg",
+      "thumb": "scenes/thumbs/tower.jpg"
+    },
+    {
+      "id": "atrium",
+      "label": "Atrium",
+      "src": "scenes/atrium.jpg",
+      "thumb": "scenes/thumbs/atrium.jpg"
+    },
+    {
+      "id": "office",
+      "label": "Office",
+      "src": "scenes/office.jpg",
+      "thumb": "scenes/thumbs/office.jpg"
+    },
+    {
+      "id": "desk",
+      "label": "Desk",
+      "src": "scenes/desk.jpg",
+      "thumb": "scenes/thumbs/desk.jpg"
+    },
+    {
+      "id": "skyline",
+      "label": "Skyline",
+      "src": "scenes/skyline.jpg",
+      "thumb": "scenes/thumbs/skyline.jpg"
+    },
+    {
+      "id": "lab",
+      "label": "Lab",
+      "src": "scenes/lab.jpg",
+      "thumb": "scenes/thumbs/lab.jpg"
+    },
+    {
+      "id": "boardroom",
+      "label": "Boardroom",
+      "src": "scenes/boardroom.jpg",
+      "thumb": "scenes/thumbs/boardroom.jpg"
+    },
+    {
+      "id": "night-city",
+      "label": "Night city",
+      "src": "scenes/night-city.jpg",
+      "thumb": "scenes/thumbs/night-city.jpg"
+    },
+    {
+      "id": "bridge",
+      "label": "Bridge",
+      "src": "scenes/bridge.jpg",
+      "thumb": "scenes/thumbs/bridge.jpg"
+    },
+    {
+      "id": "warehouse",
+      "label": "Warehouse",
+      "src": "scenes/warehouse.jpg",
+      "thumb": "scenes/thumbs/warehouse.jpg"
+    }
+  ],
+  "audio": [
+    {
+      "id": "calm",
+      "label": "Calm",
+      "src": "audio/calm.m4a",
+      "duration": 45.714
+    },
+    {
+      "id": "drive",
+      "label": "Drive",
+      "src": "audio/drive.m4a",
+      "duration": 45.0
+    }
+  ]
+}

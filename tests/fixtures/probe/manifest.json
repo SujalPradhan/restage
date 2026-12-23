@@ -1,0 +1,16 @@
+{
+  "id": "probe", "name": "Probe", "tagline": "Test fixture with switchable faults",
+  "source": { "app": "After Effects", "file": "probe.aep", "credit": "Mixkit", "creditUrl": "https://mixkit.co/free-after-effects-templates/probe-1/", "fonts": ["Lato"], "substitutions": [], "notes": "" },
+  "duration": 4, "fps": 30, "posterTime": 2, "formats": ["16x9", "1x1", "9x16"],
+  "groups": [{ "id": "main", "label": "Main", "time": 2 }, { "id": "brand", "label": "Brand", "time": 2 }],
+  "slots": [
+    { "id": "title", "group": "main", "label": "Title", "type": "text", "default": "Moving title", "maxLines": 2 },
+    { "id": "title.scale", "group": "main", "label": "Title size", "type": "number", "default": 100, "min": 60, "max": 130, "step": 5, "unit": "%", "for": "title" },
+    { "id": "hold", "group": "main", "label": "Time on screen", "type": "number", "default": 1, "min": 0.5, "max": 6, "step": 0.5, "unit": "s" },
+    { "id": "legal", "group": "main", "label": "Legal line", "type": "text", "default": "Terms apply.", "maxLines": 1, "required": true },
+    { "id": "accent", "group": "brand", "label": "Accent", "type": "color", "default": "#2c6bed" },
+    { "id": "logo", "group": "brand", "label": "Logo", "type": "image", "default": "" },
+    { "id": "bar", "group": "brand", "label": "Brand bar", "type": "color", "default": "#f5a623", "locked": true, "lockReason": "Fixed by brand team" },
+    { "id": "music", "group": "brand", "label": "Soundtrack", "type": "audio", "default": "" }
+  ]
+}

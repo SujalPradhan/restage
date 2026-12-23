@@ -1,0 +1,57 @@
+<!doctype html><meta charset="utf-8"><canvas id="c"></canvas><script>
+const HEAD = '#version 300 es\nprecision highp float; precision highp int;\n';
+const VS = '#version 300 es\nvoid main(){vec2 p=vec2((gl_VertexID<<1)&2,gl_VertexID&2);gl_Position=vec4(p*2.-1.,0,1);}';
+const AVERAGE = HEAD + `uniform sampler2D C; uniform float uN; out vec4 o; float lum(vec3 c){ return dot(c,vec3(.3,.6,.1)); }
+void main(){ ivec2 p=ivec2(gl_FragCoord.xy),S=textureSize(C,0)-1; vec4 c=texelFetch(C,p,0)/uN; float a=0.,b=0.,l=lum(c.rgb);
+  for(int y=-1;y<=1;y++) for(int x=-1;x<=1;x++) if(x!=0||y!=0){ float k=lum(texelFetch(C,clamp(p+ivec2(x,y),ivec2(0),S),0).rgb)/uN; if(k>a){ b=a; a=k; } else b=max(b,k); }
+  if(l>b*1.15) c.rgb*=b*1.15/l; o=c; }`;
+const DENOISE = HEAD + `uniform sampler2D C,N,A; uniform int uStep; uniform float uK,uEdge; out vec4 o;
+void main(){ ivec2 p=ivec2(gl_FragCoord.xy),S=textureSize(C,0); float w0=texelFetch(A,p,0).a;
+  vec4 c0=texelFetch(C,p,0),n0=texelFetch(N,p,0)/w0,a0=texelFetch(A,p,0)/w0;
+  if(c0.a<.002){ o=c0; return; }
+  float l0=dot(c0.rgb,vec3(.3,.6,.1)),s=0.; vec4 r=vec4(0); float k[3]=float[3](.375,.25,.0625);
+  for(int y=-2;y<=2;y++) for(int x=-2;x<=2;x++){ ivec2 q=p+ivec2(x,y)*uStep; if(q.x<0||q.y<0||q.x>=S.x||q.y>=S.y) continue;
+    float w1=texelFetch(A,q,0).a; vec4 c=texelFetch(C,q,0),n=texelFetch(N,q,0)/w1-n0,a=texelFetch(A,q,0)/w1-a0;
+    float w=k[abs(x)]*k[abs(y)]*exp(-uEdge*(dot(n.xyz,n.xyz)*90.+abs(n.w)/(.02*n0.w+.001)+dot(a.rgb,a.rgb)*900.)-abs(c.a-c0.a)*60.-abs(dot(c.rgb,vec3(.3,.6,.1))-l0)/(uK*(sqrt(l0)*.25+.02)));
+    r+=c*w; s+=w; }
+  o=r/s; }`;
+const GRADE = HEAD + `uniform sampler2D C; uniform float uExp; uniform int uFilm; uniform vec2 uRes; out vec4 o;
+vec3 film(vec3 x){ x=mat3(.59719,.076,.0284,.35458,.90834,.13383,.04823,.01566,.83777)*x; x=(x*(x+.0245786)-.000090537)/(x*(.983729*x+.4329510)+.238081); return clamp(mat3(1.60475,-.10208,-.00327,-.53108,1.10813,-.07276,-.07367,-.00605,1.07602)*x,0.,1.); }
+vec3 neutral(vec3 c){ float x=min(c.r,min(c.g,c.b)),f=x<.08?x-6.25*x*x:.04; c-=f; float p=max(c.r,max(c.g,c.b)); if(p<.76) return c; float n=1.-.0576/(p+.24-.76); c*=n/p; return mix(c,vec3(n),1.-1./(.15*(p-n)+1.)); }
+void main(){ ivec2 p=ivec2(gl_FragCoord.xy); p.y=int(uRes.y)-1-p.y; vec4 c=texelFetch(C,p,0); vec3 x=c.rgb/max(c.a,1e-4)*uExp;
+  x=uFilm==1?film(x):neutral(x); x=mix(x*12.92,1.055*pow(max(x,0.),vec3(1./2.4))-.055,step(.0031308,x)); o=vec4(clamp(x,0.,1.),c.a); }`;
+const gl = c.getContext('webgl2', {antialias: false});
+gl.getExtension('EXT_color_buffer_float'); gl.getExtension('EXT_float_blend');
+const prog = fs => { const p = gl.createProgram();
+  for (const [t, s] of [[gl.VERTEX_SHADER, VS], [gl.FRAGMENT_SHADER, fs]]) { const h = gl.createShader(t); gl.shaderSource(h, s); gl.compileShader(h);
+    if (!gl.getShaderParameter(h, gl.COMPILE_STATUS)) throw new Error(gl.getShaderInfoLog(h)); gl.attachShader(p, h); }
+  gl.linkProgram(p); if (!gl.getProgramParameter(p, gl.LINK_STATUS)) throw new Error(gl.getProgramInfoLog(p)); return p; };
+const tex = (w, h, f = gl.RGBA32F) => { const t = gl.createTexture(); gl.bindTexture(gl.TEXTURE_2D, t); gl.texStorage2D(gl.TEXTURE_2D, 1, f, w, h);
+  for (const k of [gl.TEXTURE_MIN_FILTER, gl.TEXTURE_MAG_FILTER]) gl.texParameteri(gl.TEXTURE_2D, k, gl.NEAREST); return t; };
+const fbo = ts => { const f = gl.createFramebuffer(); gl.bindFramebuffer(gl.FRAMEBUFFER, f);
+  ts.forEach((t, i) => gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0 + i, gl.TEXTURE_2D, t, 0)); gl.drawBuffers(ts.map((_, i) => gl.COLOR_ATTACHMENT0 + i)); return f; };
+const ints = new Set(['C', 'N', 'A', 'uStep', 'uFrame', 'uFilm']);
+const use = (p, o) => { gl.useProgram(p); for (const k in o) { const l = gl.getUniformLocation(p, k), v = o[k];
+  Array.isArray(v) ? gl.uniform2f(l, ...v) : ints.has(k) ? gl.uniform1i(l, v) : gl.uniform1f(l, v); } };
+const sync = () => gl.readPixels(0, 0, 1, 1, gl.RGBA, gl.FLOAT, new Float32Array(4));
+const TILE = 160;
+let S;
+window.start = (src, w, h) => { const p = prog('#version 300 es\n' + src), T = [tex(w, h), tex(w, h), tex(w, h)];
+  S = {p, w, h, n: 0, x: 0, y: 0, T, f: fbo(T)}; gl.clearColor(0, 0, 0, 0); gl.clear(gl.COLOR_BUFFER_BIT); };
+window.step = (ms, max, whole) => { const t0 = performance.now();
+  gl.bindFramebuffer(gl.FRAMEBUFFER, S.f); gl.viewport(0, 0, S.w, S.h); gl.enable(gl.BLEND); gl.blendFunc(gl.ONE, gl.ONE); gl.enable(gl.SCISSOR_TEST);
+  while (S.n < max && (whole || performance.now() - t0 < ms)) { use(S.p, {uRes: [S.w, S.h], uFrame: S.n}); gl.scissor(S.x, S.y, TILE, TILE); gl.drawArrays(gl.TRIANGLES, 0, 3);
+    if ((S.x += TILE) >= S.w) { S.x = 0; sync(); if ((S.y += TILE) >= S.h) { S.y = 0; S.n++; } } }
+  gl.disable(gl.BLEND); gl.disable(gl.SCISSOR_TEST); return S.n; };
+window.finish = o => { while (S.x || S.y) step(0, S.n + 1, true);
+  const {w, h, T} = S, n = S.n - S.from, B = [tex(w, h), tex(w, h)], F = B.map(t => fbo([t]));
+  const bind = (i, t) => { gl.activeTexture(gl.TEXTURE0 + i); gl.bindTexture(gl.TEXTURE_2D, t); };
+  const pass = (p, u, f, ...t) => { t.forEach((x, i) => bind(i, x)); gl.bindFramebuffer(gl.FRAMEBUFFER, f); use(p, u); gl.drawArrays(gl.TRIANGLES, 0, 3); };
+  const out = tex(w, h, gl.RGBA8), of = fbo([out]), dn = prog(DENOISE); let k = 0;
+  pass(prog(AVERAGE), {C: 0, uN: n}, F[0], T[0]);
+  for (let i = 0; i < o.passes; i++, k ^= 1) pass(dn, {C: 0, N: 1, A: 2, uStep: 1 << i, uK: o.k / (1 << i), uEdge: o.edge}, F[k ^ 1], B[k], T[1], T[2]);
+  pass(prog(GRADE), {C: 0, uExp: o.exposure, uFilm: o.film, uRes: [w, h]}, of, B[k]);
+  const d = new Uint8Array(w * h * 4); gl.readPixels(0, 0, w, h, gl.RGBA, gl.UNSIGNED_BYTE, d);
+  [...B, out].forEach(x => gl.deleteTexture(x)); [...F, of].forEach(x => gl.deleteFramebuffer(x));
+  let s = ''; for (let i = 0; i < d.length; i += 32768) s += String.fromCharCode.apply(null, d.subarray(i, i + 32768)); return btoa(s); };
+</script>

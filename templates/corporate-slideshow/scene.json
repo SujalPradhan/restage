@@ -1,0 +1,433 @@
+{"app":"Premiere Pro","file":"Corporate Slideshow.prproj","main":"Corporate Slideshow - Main Sequence","sequences":{
+ "Corporate Slideshow - Main Sequence":{"size":[1920,1080],"fps":30,"end":44.3667,"clips":[
+  {"name":"Main Sequence 01","track":1,"start":0,"end":4.3333,"kind":"sequence","ref":"Main Sequence 01","in":0},
+  {"name":"Main Sequence 01","track":1,"start":4.3333,"end":5.5,"kind":"sequence","ref":"Main Sequence 01","in":4.3333,"trackMatte":{"track":13,"using":"alpha","reverse":false}},
+  {"name":"Main Sequence 02","track":2,"start":4.3333,"end":5.5,"kind":"sequence","ref":"Main Sequence 02","in":0,"trackMatte":{"track":13,"using":"luma","reverse":false}},
+  {"name":"Main Sequence 02","track":2,"start":5.5,"end":8.1667,"kind":"sequence","ref":"Main Sequence 02","in":1.1667},
+  {"name":"Main Sequence 02","track":2,"start":8.1667,"end":9.0333,"kind":"sequence","ref":"Main Sequence 02","in":3.8333,"trackMatte":{"track":13,"using":"alpha","reverse":false}},
+  {"name":"Main Sequence 03","track":3,"start":8.1667,"end":9.0333,"kind":"sequence","ref":"Main Sequence 03","in":0,"trackMatte":{"track":13,"using":"luma","reverse":false}},
+  {"name":"Main Sequence 03","track":3,"start":9.0333,"end":12.3,"kind":"sequence","ref":"Main Sequence 03","in":0.8667},
+  {"name":"Main Sequence 03","track":3,"start":12.3,"end":13.6333,"kind":"sequence","ref":"Main Sequence 03","in":4.1333,"trackMatte":{"track":13,"using":"alpha","reverse":false}},
+  {"name":"Main Sequence 04","track":4,"start":12.3,"end":13.6333,"kind":"sequence","ref":"Main Sequence 04","in":0,"trackMatte":{"track":13,"using":"luma","reverse":false}},
+  {"name":"Main Sequence 04","track":4,"start":13.6333,"end":16.3,"kind":"sequence","ref":"Main Sequence 04","in":1.3333},
+  {"name":"Main Sequence 04","track":4,"start":16.3,"end":16.9333,"kind":"sequence","ref":"Main Sequence 04","in":4,"trackMatte":{"track":13,"using":"alpha","reverse":false}},
+  {"name":"Main Sequence 05","track":5,"start":16.3,"end":16.9333,"kind":"sequence","ref":"Main Sequence 05","in":0,"trackMatte":{"track":13,"using":"luma","reverse":false}},
+  {"name":"Main Sequence 05","track":5,"start":16.9333,"end":20.2667,"kind":"sequence","ref":"Main Sequence 05","in":0.6333},
+  {"name":"Main Sequence 05","track":5,"start":20.2667,"end":21.6667,"kind":"sequence","ref":"Main Sequence 05","in":3.9667,"trackMatte":{"track":13,"using":"alpha","reverse":false}},
+  {"name":"Main Sequence 06","track":6,"start":20.2667,"end":21.6667,"kind":"sequence","ref":"Main Sequence 06","in":0,"trackMatte":{"track":13,"using":"luma","reverse":false}},
+  {"name":"Main Sequence 06","track":6,"start":21.6667,"end":24.3,"kind":"sequence","ref":"Main Sequence 06","in":1.4},
+  {"name":"Main Sequence 06","track":6,"start":24.3,"end":25.7667,"kind":"sequence","ref":"Main Sequence 06","in":4.0333,"trackMatte":{"track":13,"using":"alpha","reverse":false}},
+  {"name":"Main Sequence 07","track":7,"start":24.3,"end":25.7667,"kind":"sequence","ref":"Main Sequence 07","in":0,"trackMatte":{"track":13,"using":"luma","reverse":false}},
+  {"name":"Main Sequence 07","track":7,"start":25.7667,"end":28.3333,"kind":"sequence","ref":"Main Sequence 07","in":1.4667},
+  {"name":"Main Sequence 07","track":7,"start":28.3333,"end":29.5333,"kind":"sequence","ref":"Main Sequence 07","in":4.0333,"trackMatte":{"track":13,"using":"alpha","reverse":false}},
+  {"name":"Main Sequence 08","track":8,"start":28.3333,"end":29.5333,"kind":"sequence","ref":"Main Sequence 08","in":0,"trackMatte":{"track":13,"using":"luma","reverse":false}},
+  {"name":"Main Sequence 08","track":8,"start":29.5333,"end":32.2667,"kind":"sequence","ref":"Main Sequence 08","in":1.2},
+  {"name":"Main Sequence 08","track":8,"start":32.2667,"end":33.1333,"kind":"sequence","ref":"Main Sequence 08","in":3.9333,"trackMatte":{"track":13,"using":"alpha","reverse":false}},
+  {"name":"Main Sequence 09","track":9,"start":32.2667,"end":33.1333,"kind":"sequence","ref":"Main Sequence 09","in":0,"trackMatte":{"track":13,"using":"luma","reverse":false}},
+  {"name":"Main Sequence 09","track":9,"start":33.1333,"end":36.3667,"kind":"sequence","ref":"Main Sequence 09","in":0.8667},
+  {"name":"Main Sequence 09","track":9,"start":36.3667,"end":37.7,"kind":"sequence","ref":"Main Sequence 09","in":4.1,"trackMatte":{"track":13,"using":"alpha","reverse":false}},
+  {"name":"Main Sequence 10","track":10,"start":36.3667,"end":37.7,"kind":"sequence","ref":"Main Sequence 10","in":0,"trackMatte":{"track":13,"using":"luma","reverse":false}},
+  {"name":"Main Sequence 10","track":10,"start":37.7,"end":40.0667,"kind":"sequence","ref":"Main Sequence 10","in":1.3333},
+  {"name":"Main Sequence 11","track":11,"start":40.0667,"end":44.3667,"kind":"sequence","ref":"Main Sequence 11","in":0,"opacity":[{"t":43.4667,"v":100,"linear":true},{"t":44.3667,"v":0,"linear":true}]},
+  {"name":"Overlay 05.mp4","track":13,"start":4.3333,"end":5.5,"kind":"video","file":"Overlay 05.mp4","in":0},
+  {"name":"Overlay 01.mp4","track":13,"start":8.1667,"end":9.0333,"kind":"video","file":"Overlay 01.mp4","in":0.2},
+  {"name":"Overlay 03.mp4","track":13,"start":12.3,"end":13.6333,"kind":"video","file":"Overlay 03.mp4","in":0.0333},
+  {"name":"Overlay 02.mp4","track":13,"start":16.3,"end":16.9333,"kind":"video","file":"Overlay 02.mp4","in":0.2333},
+  {"name":"Overlay 06.mp4","track":13,"start":20.2667,"end":21.3,"kind":"video","file":"Overlay 06.mp4","in":0.4333},
+  {"name":"Overlay 06.mp4","track":13,"start":21.3,"end":21.6667,"kind":"video","file":"Overlay 06.mp4","in":1.4667,"speed":4},
+  {"name":"Overlay 04.mp4","track":13,"start":24.3,"end":25.7667,"kind":"video","file":"Overlay 04.mp4","in":0.1,"motion":{"rotation":180}},
+  {"name":"Overlay 05.mp4","track":13,"start":28.3333,"end":29.5333,"kind":"video","file":"Overlay 05.mp4","in":0},
+  {"name":"Overlay 01.mp4","track":13,"start":32.2667,"end":33.1333,"kind":"video","file":"Overlay 01.mp4","in":0.2},
+  {"name":"Overlay 03.mp4","track":13,"start":36.3667,"end":37.7,"kind":"video","file":"Overlay 03.mp4","in":0.0333},
+  {"name":"Color Matte white","track":13,"start":40.0667,"end":40.6333,"kind":"matte","color":"#fbfbfb","opacity":[{"t":40.0667,"v":100,"i":[16.667,0],"o":[14.314,17.2405]},{"t":40.6333,"v":0,"i":[91.961,0],"o":[16.667,0]}]},
+  {"name":"Leaks footage.mp4","track":14,"start":0,"end":20.2667,"kind":"video","file":"Leaks footage.mp4","in":0,"blend":"screen","opacity":13},
+  {"name":"Leaks footage.mp4","track":14,"start":20.2667,"end":30.1667,"kind":"video","file":"Leaks footage.mp4","in":30.8667,"blend":"screen","opacity":13},
+  {"name":"Leaks footage.mp4","track":14,"start":30.1667,"end":44.3667,"kind":"video","file":"Leaks footage.mp4","in":0,"blend":"screen","opacity":[{"t":43.4667,"v":13,"linear":true},{"t":44.3667,"v":0,"linear":true}]}
+ ]},
+ "Main Sequence 01":{"size":[1920,1080],"fps":30,"end":6.4667,"clips":[
+  {"name":"Nested Shot 01","track":1,"start":0,"end":6.4667,"kind":"sequence","ref":"Nested Shot 01","in":0,"opacity":[{"t":-0.0067,"v":0,"linear":true},{"t":1.0333,"v":100,"linear":true}]},
+  {"name":"Title 02","track":2,"start":1.0333,"end":6.0333,"kind":"sequence","ref":"Title 02","in":0,"opacity":[{"t":1.0333,"v":0,"linear":true},{"t":1.8667,"v":100,"linear":true}]},
+  {"name":"Title 01","track":3,"start":1.0333,"end":6.0333,"kind":"sequence","ref":"Title 01","in":0,"opacity":[{"t":1.0333,"v":0,"linear":true},{"t":1.8667,"v":100,"linear":true}]},
+  {"name":"Glitch.mp4","track":4,"start":1.8,"end":6.0333,"kind":"video","file":"Glitch.mp4","in":13.6667,"speed":0.001,"blend":"screen","opacity":[{"t":1.8,"v":0,"linear":true},{"t":2.6667,"v":100,"linear":true}],"motion":{"position":[-0.03542,1.825],"scale":130,"rotation":-90},"crop":{"top":56}},
+  {"name":"Glitch.mp4","track":5,"start":1.8,"end":6.0333,"kind":"video","file":"Glitch.mp4","in":13.6667,"speed":0.001,"blend":"screen","opacity":[{"t":1.8,"v":0,"linear":true},{"t":2.6667,"v":100,"linear":true}],"motion":{"position":[0.65938,1.14815],"scale":128,"rotation":-90},"crop":{"top":56}},
+  {"name":"Figure 01","track":6,"start":2.2667,"end":6.0333,"kind":"title","shapes":[{"type":"rect","x":28.398,"y":11.79,"w":1861.83,"h":1038.43,"stroke":2}],"motion":{"position":[0.5,0.50833],"scale":102},"wipe":{"completion":[{"t":2.2667,"v":100,"i":[16.667,0],"o":[20.874,-1.1385]},{"t":3.9333,"v":1,"i":[100,0],"o":[16.667,0]}],"angle":-48,"feather":0}},
+  {"name":"Title 03 + figure","track":7,"start":2.2667,"end":6.0333,"kind":"sequence","ref":"Title 03 + figure","in":0,"crop":{"left":[{"t":2.2667,"v":50,"i":[16.667,0],"o":[16.667,-0.916]},{"t":3.9333,"v":27,"i":[100,-0.8712],"o":[16.667,0]}],"right":[{"t":2.2667,"v":50,"i":[16.667,0],"o":[16.667,-4.5662]},{"t":3.9333,"v":27,"i":[100,-0.8712],"o":[16.667,0]}]}},
+  {"name":"Lines 02.mp4","track":8,"start":1.0333,"end":6.0333,"kind":"video","file":"Lines 02.mp4","in":0,"blend":"screen"},
+  {"name":"Lines 01.mp4","track":9,"start":1.0333,"end":6.0333,"kind":"video","file":"Lines 01.mp4","in":0,"blend":"screen"},
+  {"name":"Footage 3square.mp4","track":10,"start":1.8,"end":4.9667,"kind":"video","file":"Footage 3square.mp4","in":0,"speed":0.81,"blend":"screen","opacity":[{"t":1.8,"v":0,"linear":true},{"t":2.1333,"v":100,"linear":true}],"motion":{"position":[0.19427,0.87593]}},
+  {"name":"Footage 3square.mp4","track":10,"start":4.9667,"end":6.0333,"kind":"video","file":"Footage 3square.mp4","in":0,"speed":0.81,"blend":"screen","opacity":[{"t":4.9667,"v":0,"linear":true},{"t":5.3,"v":100,"linear":true}],"motion":{"position":[0.19427,0.87593]}}
+ ]},
+ "Main Sequence 02":{"size":[1920,1080],"fps":30,"end":5,"clips":[
+  {"name":"Nested Shot 02","track":1,"start":0,"end":4.9333,"kind":"sequence","ref":"Nested Shot 02","in":0},
+  {"name":"Color Matte 01","track":2,"start":0,"end":4.9333,"kind":"matte","color":"#599eb2","opacity":65,"motion":{"position":[-0.05781,0.64167],"scale":128,"rotation":-70}},
+  {"name":"Color Matte 01","track":3,"start":0,"end":4.9333,"kind":"matte","color":"#599eb2","opacity":65,"motion":{"position":[0.10312,0.46389],"rotation":-118}},
+  {"name":"Color Matte 01","track":4,"start":0,"end":4.9333,"kind":"matte","color":"#599eb2","opacity":65,"motion":{"position":[1.19062,0.68796],"rotation":-62}},
+  {"name":"Glitch.mp4","track":5,"start":0,"end":5,"kind":"video","file":"Glitch.mp4","in":13.6667,"speed":0.001,"blend":"screen","opacity":76,"motion":{"position":[-0.0151,2.01019],"scale":144,"rotation":-90},"crop":{"top":56}},
+  {"name":"Square","track":6,"start":0,"end":4.9333,"kind":"title","shapes":[{"type":"rect","x":743.489,"y":329.276,"w":435.023,"h":423.449,"fill":true}],"motion":{"position":[0.1724,0.7213],"scale":116},"ramps":[{"from":[0.34062,0.34074],"fromColor":"#8af3f2","to":[0.56927,0.76019],"toColor":"#3741cb"},{"from":[0.34062,0.34074],"fromColor":"#890784","to":[0.56927,0.76019],"toColor":"#3741cb"}]},
+  {"name":"Rectangle","track":7,"start":0,"end":5,"kind":"title","shapes":[{"type":"rect","x":593,"y":366.125,"w":736,"h":293.304,"stroke":4}],"motion":{"position":[0.27708,0.75093],"scale":110}},
+  {"name":"SubTitle 02","track":8,"start":0,"end":5,"kind":"sequence","ref":"SubTitle 02","in":0,"opacity":[{"t":0.2162,"v":0,"linear":true},{"t":1.4667,"v":100,"linear":true}],"motion":{"position":[0.5,-0.05926]}},
+  {"name":"Title 03 + Title 04","track":9,"start":0,"end":5,"kind":"sequence","ref":"Title 03 + Title 04","in":0,"motion":{"position":[0.5,0.93519]}},
+  {"name":"Nested Logo 01","track":10,"start":0,"end":5,"kind":"sequence","ref":"Nested Logo 01","in":0,"motion":{"position":[0.91146,0.92037],"scale":20}},
+  {"name":"Footage 3square.mp4","track":11,"start":1.1,"end":2.3,"kind":"video","file":"Footage 3square.mp4","in":0,"speed":0.8,"blend":"screen","opacity":[{"t":1.1,"v":0,"linear":true},{"t":1.5583,"v":100,"linear":true}],"motion":{"position":[0.09844,0.5287]}},
+  {"name":"Footage 3square.mp4","track":11,"start":2.3,"end":3.5333,"kind":"video","file":"Footage 3square.mp4","in":0,"speed":0.8,"blend":"screen","motion":{"position":[0.09844,0.5287]}},
+  {"name":"Footage 3square.mp4","track":11,"start":3.5333,"end":5,"kind":"video","file":"Footage 3square.mp4","in":0,"speed":0.8,"blend":"screen","motion":{"position":[0.09844,0.5287]}},
+  {"name":"Check Mark.mp4","track":12,"start":1.1,"end":4.3333,"kind":"video","file":"Check Mark.mp4","in":0,"blend":"screen","motion":{"position":[0.12812,0.40926],"scale":53}},
+  {"name":"Footage 3square.mp4","track":12,"start":4.3333,"end":4.5,"kind":"video","file":"Footage 3square.mp4","in":1.7667,"blend":"screen","motion":{"position":[0.07448,0.93056]}},
+  {"name":"Check Mark.mp4","track":13,"start":1.1,"end":4.3333,"kind":"video","file":"Check Mark.mp4","in":0,"blend":"screen","motion":{"position":[0.06927,0.40926],"scale":53}},
+  {"name":"Check Mark.mp4","track":14,"start":1.1,"end":4.3333,"kind":"video","file":"Check Mark.mp4","in":0,"blend":"screen","motion":{"position":[0.18906,0.40926],"scale":53}}
+ ]},
+ "Main Sequence 03":{"size":[1920,1080],"fps":30,"end":6.1667,"clips":[
+  {"name":"Nested Shot 03","track":3,"start":0,"end":6.1667,"kind":"sequence","ref":"Nested Shot 03","in":0},
+  {"name":"Color Matte 01","track":4,"start":0,"end":6.1667,"kind":"matte","color":"#599eb2","opacity":65,"motion":{"position":[0.92031,1.09167],"scale":76,"rotation":-205}},
+  {"name":"Color Matte 01","track":5,"start":0,"end":6.1667,"kind":"matte","color":"#599eb2","opacity":65,"motion":{"position":[0.22865,1.01481],"scale":85,"rotation":30}},
+  {"name":"Color Matte 01","track":6,"start":0,"end":6.1667,"kind":"matte","color":"#599eb2","opacity":65,"motion":{"position":[-0.10156,-0.1713],"rotation":-26}},
+  {"name":"Glitch.mp4","track":7,"start":0,"end":6.1667,"kind":"video","file":"Glitch.mp4","in":13.6667,"speed":0.001,"blend":"screen","motion":{"position":[-0.00885,1.72685],"scale":144,"rotation":-90},"crop":{"top":56}},
+  {"name":"Square","track":8,"start":0,"end":6.1667,"kind":"title","shapes":[{"type":"rect","x":743.489,"y":329.276,"w":435.023,"h":423.449,"fill":true}],"motion":{"position":[0.16302,0.775]},"ramps":[{"from":[0.34062,0.44259],"fromColor":"#890784","to":[0.56927,0.76019],"toColor":"#3741cb"}]},
+  {"name":"Rectangle","track":9,"start":0,"end":6.1667,"kind":"title","shapes":[{"type":"rect","x":593,"y":366.125,"w":736,"h":293.304,"stroke":4}],"motion":{"position":[0.25885,0.80278]}},
+  {"name":"SubTitle 03","track":10,"start":0,"end":6.1667,"kind":"sequence","ref":"SubTitle 03","in":0,"opacity":[{"t":0,"v":0,"linear":true},{"t":2.027,"v":100,"linear":true}]},
+  {"name":"Title 05 + Title 06","track":11,"start":0,"end":6.1667,"kind":"sequence","ref":"Title 05 + Title 06","in":0},
+  {"name":"Nested Logo 01","track":12,"start":0,"end":6.1667,"kind":"sequence","ref":"Nested Logo 01","in":0,"motion":{"position":[0.10312,0.0963],"scale":20}},
+  {"name":"Footage 3square.mp4","track":13,"start":0,"end":1.2,"kind":"video","file":"Footage 3square.mp4","in":0,"blend":"screen","motion":{"position":[0.08229,0.51296]}},
+  {"name":"Footage 3square.mp4","track":13,"start":1.2,"end":2.4,"kind":"video","file":"Footage 3square.mp4","in":0,"blend":"screen","motion":{"position":[0.08229,0.51296]}},
+  {"name":"Footage 3square.mp4","track":13,"start":2.4,"end":3.6,"kind":"video","file":"Footage 3square.mp4","in":0,"blend":"screen","motion":{"position":[0.08229,0.51296]}},
+  {"name":"Footage 3square.mp4","track":13,"start":3.6,"end":6.1667,"kind":"video","file":"Footage 3square.mp4","in":0,"blend":"screen","motion":{"position":[0.08229,0.51296]}},
+  {"name":"Footage 3square.mp4","track":14,"start":1.5333,"end":2.7667,"kind":"video","file":"Footage 3square.mp4","in":0,"blend":"screen","motion":{"position":[0.93594,0.93148]}},
+  {"name":"Footage 3square.mp4","track":14,"start":2.7667,"end":4,"kind":"video","file":"Footage 3square.mp4","in":0,"blend":"screen","motion":{"position":[0.93594,0.93148]}},
+  {"name":"Footage 3square.mp4","track":14,"start":4,"end":6.1667,"kind":"video","file":"Footage 3square.mp4","in":0,"blend":"screen","motion":{"position":[0.93594,0.93148]}}
+ ]},
+ "Main Sequence 04":{"size":[1920,1080],"fps":30,"end":5,"clips":[
+  {"name":"Nested Shot 04","track":1,"start":0,"end":5,"kind":"sequence","ref":"Nested Shot 04","in":0},
+  {"name":"Color Matte 01","track":2,"start":0,"end":5,"kind":"matte","color":"#599eb2","opacity":65,"motion":{"position":[0.7776,1.08333],"rotation":-25}},
+  {"name":"Color Matte 01","track":3,"start":0,"end":5,"kind":"matte","color":"#599eb2","opacity":65,"motion":{"position":[-0.06719,1.26944],"scale":141,"rotation":28}},
+  {"name":"Color Matte 01","track":4,"start":0,"end":5,"kind":"matte","color":"#599eb2","opacity":65,"motion":{"position":[0.04479,-0.68611],"scale":150,"rotation":132}},
+  {"name":"Glitch.mp4","track":5,"start":0,"end":5,"kind":"video","file":"Glitch.mp4","in":13.6667,"speed":0.001,"blend":"screen","motion":{"position":[0.59271,1.73611],"scale":144,"rotation":-90},"crop":{"top":56}},
+  {"name":"Square","track":6,"start":0,"end":5,"kind":"title","shapes":[{"type":"rect","x":743.489,"y":329.276,"w":435.023,"h":423.449,"fill":true}],"motion":{"position":[0.84115,0.77037]},"ramps":[{"from":[0.34062,0.44259],"fromColor":"#890784","to":[0.56927,0.76019],"toColor":"#3741cb"}]},
+  {"name":"SubTitle 04","track":7,"start":0,"end":5,"kind":"sequence","ref":"SubTitle 04","in":0,"opacity":[{"t":0,"v":0,"linear":true},{"t":2.1,"v":100,"linear":true}]},
+  {"name":"Title 07 + Title 08","track":8,"start":0,"end":5,"kind":"sequence","ref":"Title 07 + Title 08","in":0},
+  {"name":"Footage 3square.mp4","track":10,"start":1.3667,"end":2.6667,"kind":"video","file":"Footage 3square.mp4","in":0,"blend":"screen","opacity":[{"t":1.3667,"v":0,"linear":true},{"t":1.6333,"v":100,"linear":true}],"motion":{"position":[0.07969,0.93519]}},
+  {"name":"Footage 3square.mp4","track":10,"start":2.6667,"end":3.6333,"kind":"video","file":"Footage 3square.mp4","in":0,"blend":"screen","motion":{"position":[0.07969,0.93519]}},
+  {"name":"Footage 3square.mp4","track":10,"start":3.6333,"end":5,"kind":"video","file":"Footage 3square.mp4","in":0,"blend":"screen","motion":{"position":[0.07969,0.93519]}},
+  {"name":"Nested Logo 01","track":11,"start":0,"end":5,"kind":"sequence","ref":"Nested Logo 01","in":0,"motion":{"position":[0.09427,0.125],"scale":20}}
+ ]},
+ "Main Sequence 05":{"size":[1920,1080],"fps":30,"end":6.4,"clips":[
+  {"name":"Nested Shot 05","track":1,"start":0,"end":6.4,"kind":"sequence","ref":"Nested Shot 05","in":0},
+  {"name":"Color Matte 01","track":2,"start":0,"end":6.4,"kind":"matte","color":"#599eb2","opacity":65,"motion":{"position":[-0.20052,0.5]}},
+  {"name":"Color Matte 01","track":3,"start":0,"end":6.4,"kind":"matte","color":"#599eb2","opacity":65,"motion":{"position":[1.49688,1.24537],"scale":139,"rotation":26}},
+  {"name":"Glitch.mp4","track":4,"start":0,"end":6.4,"kind":"video","file":"Glitch.mp4","in":13.6667,"speed":0.001,"blend":"screen","motion":{"position":[-0.03177,1.26944],"scale":144,"rotation":-90},"crop":{"top":56}},
+  {"name":"Square","track":5,"start":0,"end":6.4,"kind":"title","shapes":[{"type":"rect","x":743.489,"y":329.276,"w":435.023,"h":423.449,"fill":true}],"motion":{"position":[0.13854,0.51389]},"ramps":[{"from":[0.34062,0.44259],"fromColor":"#890784","to":[0.56927,0.76019],"toColor":"#3741cb"}]},
+  {"name":"SubTitle 05","track":6,"start":0,"end":6.4,"kind":"sequence","ref":"SubTitle 05","in":0,"opacity":[{"t":0,"v":0,"linear":true},{"t":1.6757,"v":100,"linear":true}],"motion":{"position":[0.5,0.59907]}},
+  {"name":"Title 09 + Title 10","track":7,"start":0,"end":6.4,"kind":"sequence","ref":"Title 09 + Title 10","in":0,"motion":{"position":[0.5,0.75926]}},
+  {"name":"Footage 3square.mp4","track":8,"start":0.5,"end":1.7333,"kind":"video","file":"Footage 3square.mp4","in":0,"blend":"screen","opacity":[{"t":0.5,"v":0,"linear":true},{"t":0.7,"v":100,"linear":true}],"motion":{"position":[0.08958,0.27963]}},
+  {"name":"Footage 3square.mp4","track":8,"start":1.7333,"end":3.3667,"kind":"video","file":"Footage 3square.mp4","in":0,"blend":"screen","motion":{"position":[0.08958,0.27963]}},
+  {"name":"Footage 3square.mp4","track":8,"start":3.3667,"end":5.9333,"kind":"video","file":"Footage 3square.mp4","in":0,"blend":"screen","opacity":[{"t":5.6,"v":100,"linear":true},{"t":5.9333,"v":0,"linear":true}],"motion":{"position":[0.08958,0.27963]}},
+  {"name":"Footage 3square.mp4","track":9,"start":0.5,"end":1.7333,"kind":"video","file":"Footage 3square.mp4","in":0,"blend":"screen","opacity":[{"t":0.5,"v":0,"linear":true},{"t":0.7,"v":100,"linear":true}],"motion":{"position":[0.16354,0.27963]}},
+  {"name":"Footage 3square.mp4","track":9,"start":1.7333,"end":3.3667,"kind":"video","file":"Footage 3square.mp4","in":0,"blend":"screen","motion":{"position":[0.16354,0.27963]}},
+  {"name":"Footage 3square.mp4","track":9,"start":3.3667,"end":5.9333,"kind":"video","file":"Footage 3square.mp4","in":0,"blend":"screen","opacity":[{"t":5.6,"v":100,"linear":true},{"t":5.9333,"v":0,"linear":true}],"motion":{"position":[0.16354,0.27963]}},
+  {"name":"Nested Logo 01","track":10,"start":0,"end":6.4,"kind":"sequence","ref":"Nested Logo 01","in":0,"motion":{"position":[0.91198,0.92315],"scale":20}}
+ ]},
+ "Main Sequence 06":{"size":[1920,1080],"fps":30,"end":7.6333,"clips":[
+  {"name":"Nested Shot 06","track":1,"start":0,"end":7.6333,"kind":"sequence","ref":"Nested Shot 06","in":0},
+  {"name":"Color Matte 01","track":2,"start":0,"end":7.6333,"kind":"matte","color":"#599eb2","opacity":65,"motion":{"position":[1.18281,0.5]}},
+  {"name":"Color Matte 01","track":3,"start":0,"end":7.6333,"kind":"matte","color":"#599eb2","opacity":65,"motion":{"position":[-0.55052,1.39259],"scale":159,"rotation":-30}},
+  {"name":"Glitch.mp4","track":4,"start":0,"end":7.6333,"kind":"video","file":"Glitch.mp4","in":13.6667,"speed":0.001,"blend":"screen","motion":{"position":[0.59115,1.68426],"scale":144,"rotation":-90},"crop":{"top":56}},
+  {"name":"Square","track":5,"start":0,"end":7.6333,"kind":"title","shapes":[{"type":"rect","x":743.489,"y":329.276,"w":435.023,"h":423.449,"fill":true}],"motion":{"position":[0.84167,0.73611]},"ramps":[{"from":[0.34062,0.44259],"fromColor":"#890784","to":[0.56927,0.76019],"toColor":"#3741cb"}]},
+  {"name":"SubTitle 06","track":6,"start":0,"end":7.6333,"kind":"sequence","ref":"SubTitle 06","in":0,"opacity":[{"t":0.1333,"v":0,"linear":true},{"t":1.4667,"v":100,"linear":true}]},
+  {"name":"Title 11 + Title 12","track":7,"start":0,"end":7.6333,"kind":"sequence","ref":"Title 11 + Title 12","in":0},
+  {"name":"Footage 3square.mp4","track":8,"start":0.5333,"end":1.7,"kind":"video","file":"Footage 3square.mp4","in":0,"blend":"screen","opacity":[{"t":0.5333,"v":0,"linear":true},{"t":0.8333,"v":100,"linear":true}],"motion":{"position":[0.87396,0.96111]}},
+  {"name":"Footage 3square.mp4","track":8,"start":1.7,"end":3.3,"kind":"video","file":"Footage 3square.mp4","in":0,"blend":"screen","motion":{"position":[0.87396,0.96111]}},
+  {"name":"Footage 3square.mp4","track":8,"start":3.3,"end":4.9,"kind":"video","file":"Footage 3square.mp4","in":0,"blend":"screen","opacity":[{"t":4.6,"v":100,"linear":true},{"t":4.9,"v":0,"linear":true}],"motion":{"position":[0.87396,0.96111]}},
+  {"name":"Footage 3square.mp4","track":9,"start":0.5333,"end":1.7,"kind":"video","file":"Footage 3square.mp4","in":0,"blend":"screen","opacity":[{"t":0.5333,"v":0,"linear":true},{"t":0.8333,"v":100,"linear":true}],"motion":{"position":[0.80156,0.96111]}},
+  {"name":"Footage 3square.mp4","track":9,"start":1.7,"end":3.3,"kind":"video","file":"Footage 3square.mp4","in":0,"blend":"screen","motion":{"position":[0.80156,0.96111]}},
+  {"name":"Footage 3square.mp4","track":9,"start":3.3,"end":4.9,"kind":"video","file":"Footage 3square.mp4","in":0,"blend":"screen","opacity":[{"t":4.6,"v":100,"linear":true},{"t":4.9,"v":0,"linear":true}],"motion":{"position":[0.80156,0.96111]}},
+  {"name":"Footage 3square.mp4","track":10,"start":0.5333,"end":1.7,"kind":"video","file":"Footage 3square.mp4","in":0,"blend":"screen","opacity":[{"t":0.5333,"v":0,"linear":true},{"t":0.8333,"v":100,"linear":true}],"motion":{"position":[0.87396,0.50833]}},
+  {"name":"Footage 3square.mp4","track":10,"start":1.7,"end":3.3,"kind":"video","file":"Footage 3square.mp4","in":0,"blend":"screen","motion":{"position":[0.87396,0.50833]}},
+  {"name":"Footage 3square.mp4","track":10,"start":3.3,"end":4.9,"kind":"video","file":"Footage 3square.mp4","in":0,"blend":"screen","opacity":[{"t":4.6,"v":100,"linear":true},{"t":4.9,"v":0,"linear":true}],"motion":{"position":[0.87396,0.50833]}},
+  {"name":"Footage 3square.mp4","track":11,"start":0.5333,"end":1.7,"kind":"video","file":"Footage 3square.mp4","in":0,"blend":"screen","opacity":[{"t":0.5333,"v":0,"linear":true},{"t":0.8333,"v":100,"linear":true}],"motion":{"position":[0.80156,0.50833]}},
+  {"name":"Footage 3square.mp4","track":11,"start":1.7,"end":3.3,"kind":"video","file":"Footage 3square.mp4","in":0,"blend":"screen","motion":{"position":[0.80156,0.50833]}},
+  {"name":"Footage 3square.mp4","track":11,"start":3.3,"end":4.9,"kind":"video","file":"Footage 3square.mp4","in":0,"blend":"screen","opacity":[{"t":4.6,"v":100,"linear":true},{"t":4.9,"v":0,"linear":true}],"motion":{"position":[0.80156,0.50833]}},
+  {"name":"Nested Logo 01","track":12,"start":0,"end":7.6333,"kind":"sequence","ref":"Nested Logo 01","in":0,"motion":{"position":[0.09479,0.87963],"scale":20}}
+ ]},
+ "Main Sequence 07":{"size":[1920,1080],"fps":30,"end":5.3667,"clips":[
+  {"name":"Nested Shot 07","track":1,"start":0,"end":5.3667,"kind":"sequence","ref":"Nested Shot 07","in":0},
+  {"name":"Color Matte 01","track":2,"start":0,"end":5.3667,"kind":"matte","color":"#599eb2","opacity":65,"motion":{"position":[1.22292,0.5],"scale":133,"rotation":53}},
+  {"name":"Color Matte 01","track":3,"start":0,"end":5.3667,"kind":"matte","color":"#599eb2","opacity":65,"motion":{"position":[1.25729,1.85926],"scale":153,"rotation":53}},
+  {"name":"Color Matte 01","track":4,"start":0,"end":5.3667,"kind":"matte","color":"#599eb2","opacity":65,"motion":{"position":[0.05573,1.85926],"scale":153,"rotation":53}},
+  {"name":"Glitch.mp4","track":5,"start":0,"end":5,"kind":"video","file":"Glitch.mp4","in":13.6667,"speed":0.001,"blend":"screen","motion":{"position":[0.59583,1.53519],"scale":144,"rotation":-90},"crop":{"top":56}},
+  {"name":"Square","track":6,"start":0,"end":5,"kind":"title","shapes":[{"type":"rect","x":743.489,"y":329.276,"w":435.023,"h":423.449,"fill":true}],"motion":{"position":[0.84688,0.28796]},"ramps":[{"from":[0.34062,0.44259],"fromColor":"#890784","to":[0.56927,0.76019],"toColor":"#3741cb"}]},
+  {"name":"SubTitle 07","track":7,"start":0,"end":5,"kind":"sequence","ref":"SubTitle 07","in":0},
+  {"name":"Rec 1/2 bot","track":8,"start":0,"end":5,"kind":"sequence","ref":"Rec 1/2 bot","in":0},
+  {"name":"Rec 1/2 top","track":9,"start":0,"end":5,"kind":"sequence","ref":"Rec 1/2 top","in":0},
+  {"name":"Title 14 + adj","track":10,"start":0,"end":5,"kind":"sequence","ref":"Title 14 + adj","in":0,"motion":{"position":[0.76562,0.5]}},
+  {"name":"Title 13 + adj","track":11,"start":0,"end":5,"kind":"sequence","ref":"Title 13 + adj","in":0,"motion":{"position":[0.74896,0.5]}},
+  {"name":"Check Mark.mp4","track":12,"start":0,"end":1.5333,"kind":"video","file":"Check Mark.mp4","in":0,"blend":"screen","motion":{"position":[0.85208,0.55],"scale":46}},
+  {"name":"Check Mark.mp4","track":12,"start":1.5333,"end":5.3667,"kind":"video","file":"Check Mark.mp4","in":1.5333,"speed":0.001,"blend":"screen","motion":{"position":[0.85208,0.55],"scale":46}},
+  {"name":"Footage 3square.mp4","track":13,"start":0.3667,"end":1.7,"kind":"video","file":"Footage 3square.mp4","in":0,"blend":"screen","opacity":[{"t":0.3667,"v":0,"linear":true},{"t":0.6333,"v":100,"linear":true}],"motion":{"position":[0.8599,0.93889]}},
+  {"name":"Footage 3square.mp4","track":13,"start":1.7,"end":4.0333,"kind":"video","file":"Footage 3square.mp4","in":0,"blend":"screen","motion":{"position":[0.8599,0.93889]}},
+  {"name":"Footage 3square.mp4","track":13,"start":4.0333,"end":5.3667,"kind":"video","file":"Footage 3square.mp4","in":0,"blend":"screen","motion":{"position":[0.8599,0.93889]}},
+  {"name":"Nested Logo 01","track":14,"start":0,"end":5,"kind":"sequence","ref":"Nested Logo 01","in":0,"motion":{"position":[0.09063,0.90463],"scale":20}}
+ ]},
+ "Main Sequence 08":{"size":[1920,1080],"fps":30,"end":5,"clips":[
+  {"name":"Nested Shot 08","track":1,"start":0,"end":5,"kind":"sequence","ref":"Nested Shot 08","in":0},
+  {"name":"Color Matte 01","track":2,"start":0,"end":5,"kind":"matte","color":"#599eb2","opacity":65,"motion":{"position":[-0.19948,0.5],"scale":153,"rotation":66}},
+  {"name":"Color Matte 01","track":3,"start":0,"end":5,"kind":"matte","color":"#599eb2","opacity":65,"motion":{"position":[0.15781,-0.63148],"scale":153,"rotation":131}},
+  {"name":"Color Matte 01","track":4,"start":0,"end":5,"kind":"matte","color":"#599eb2","opacity":65,"motion":{"position":[1.29948,0.96574],"scale":153,"rotation":124}},
+  {"name":"Glitch.mp4","track":5,"start":0,"end":5,"kind":"video","file":"Glitch.mp4","in":13.6667,"speed":0.001,"blend":"screen","motion":{"position":[-0.02656,1.67037],"scale":144,"rotation":-90},"crop":{"top":56}},
+  {"name":"Square","track":6,"start":0,"end":5,"kind":"title","shapes":[{"type":"rect","x":743.489,"y":329.276,"w":435.023,"h":423.449,"fill":true}],"motion":{"position":[0.14531,0.72407]},"ramps":[{"from":[0.34062,0.44259],"fromColor":"#890784","to":[0.56927,0.76019],"toColor":"#3741cb"},{"from":[0.34062,0.34074],"fromColor":"#8af3f2","to":[0.56927,0.76019],"toColor":"#3741cb"}]},
+  {"name":"SubTitle 08","track":7,"start":0,"end":5,"kind":"sequence","ref":"SubTitle 08","in":0},
+  {"name":"Title 15 + Title 16","track":8,"start":0,"end":5,"kind":"sequence","ref":"Title 15 + Title 16","in":0},
+  {"name":"Footage 3square.mp4","track":9,"start":0.4667,"end":1.8333,"kind":"video","file":"Footage 3square.mp4","in":0,"blend":"screen","opacity":[{"t":0.4667,"v":0,"linear":true},{"t":0.7333,"v":100,"linear":true}],"motion":{"position":[0.0901,0.95648]}},
+  {"name":"Footage 3square.mp4","track":9,"start":1.8333,"end":3.2,"kind":"video","file":"Footage 3square.mp4","in":0,"blend":"screen","motion":{"position":[0.0901,0.95648]}},
+  {"name":"Footage 3square.mp4","track":9,"start":3.2,"end":4.5667,"kind":"video","file":"Footage 3square.mp4","in":0,"blend":"screen","motion":{"position":[0.0901,0.95648]}},
+  {"name":"Footage 3square.mp4","track":10,"start":0.4667,"end":1.8333,"kind":"video","file":"Footage 3square.mp4","in":0,"blend":"screen","opacity":[{"t":0.4667,"v":0,"linear":true},{"t":0.7333,"v":100,"linear":true}],"motion":{"position":[0.18542,0.95648]}},
+  {"name":"Footage 3square.mp4","track":10,"start":1.8333,"end":3.2,"kind":"video","file":"Footage 3square.mp4","in":0,"blend":"screen","motion":{"position":[0.18542,0.95648]}},
+  {"name":"Footage 3square.mp4","track":10,"start":3.2,"end":4.5667,"kind":"video","file":"Footage 3square.mp4","in":0,"blend":"screen","motion":{"position":[0.18542,0.95648]}},
+  {"name":"Footage 3square.mp4","track":11,"start":1.0667,"end":2.4,"kind":"video","file":"Footage 3square.mp4","in":0,"blend":"screen","opacity":[{"t":1.0667,"v":0,"linear":true},{"t":1.3333,"v":100,"linear":true}],"motion":{"position":[0.14115,0.07037]}},
+  {"name":"Footage 3square.mp4","track":11,"start":2.4,"end":3.7667,"kind":"video","file":"Footage 3square.mp4","in":0,"blend":"screen","motion":{"position":[0.14115,0.07037]}},
+  {"name":"Footage 3square.mp4","track":11,"start":3.7667,"end":5,"kind":"video","file":"Footage 3square.mp4","in":0,"blend":"screen","motion":{"position":[0.14115,0.07037]}},
+  {"name":"Nested Logo 01","track":12,"start":0,"end":5,"kind":"sequence","ref":"Nested Logo 01","in":0,"motion":{"position":[0.91042,0.90833],"scale":20}}
+ ]},
+ "Main Sequence 09":{"size":[1920,1080],"fps":30,"end":7.9667,"clips":[
+  {"name":"Nested Shot 09","track":1,"start":0,"end":7.9667,"kind":"sequence","ref":"Nested Shot 09","in":0},
+  {"name":"Color Matte 01","track":2,"start":0,"end":7.9667,"kind":"matte","color":"#599eb2","opacity":65,"motion":{"position":[0.5,1.77037],"scale":192,"rotation":-20}},
+  {"name":"Color Matte 01","track":3,"start":0,"end":7.9667,"kind":"matte","color":"#599eb2","opacity":65,"motion":{"position":[-0.01354,1.5963],"scale":192,"rotation":19}},
+  {"name":"Color Matte 01","track":4,"start":0,"end":7.9667,"kind":"matte","color":"#599eb2","opacity":65,"motion":{"position":[-0.58177,-0.83889],"scale":192,"rotation":40}},
+  {"name":"Glitch.mp4","track":5,"start":0,"end":7.9667,"kind":"video","file":"Glitch.mp4","in":13.6667,"speed":0.001,"blend":"screen","motion":{"position":[0.57448,1.76667],"scale":144,"rotation":-90},"crop":{"top":56}},
+  {"name":"Square","track":6,"start":0,"end":7.9667,"kind":"title","shapes":[{"type":"rect","x":743.489,"y":329.276,"w":435.023,"h":423.449,"fill":true}],"motion":{"position":[0.82604,0.76019]},"ramps":[{"from":[0.34062,0.44259],"fromColor":"#890784","to":[0.56927,0.76019],"toColor":"#3741cb"}]},
+  {"name":"SubTitle 09","track":7,"start":0,"end":7.9667,"kind":"sequence","ref":"SubTitle 09","in":0},
+  {"name":"Rectangle","track":8,"start":0,"end":7.9667,"kind":"title","shapes":[{"type":"rect","x":593,"y":366.125,"w":736,"h":293.304,"stroke":4}],"motion":{"position":[0.72083,0.78611]}},
+  {"name":"Title 18 + adj","track":9,"start":0,"end":7.9667,"kind":"sequence","ref":"Title 18 + adj","in":0},
+  {"name":"Title 17 + adj","track":10,"start":0,"end":7.9667,"kind":"sequence","ref":"Title 17 + adj","in":0},
+  {"name":"Footage 3square.mp4","track":11,"start":0.4,"end":1.6,"kind":"video","file":"Footage 3square.mp4","in":0,"blend":"screen","opacity":[{"t":0.4,"v":0,"linear":true},{"t":0.7,"v":100,"linear":true}],"motion":{"position":[0.1526,0.93611]}},
+  {"name":"Footage 3square.mp4","track":11,"start":1.6,"end":2.8,"kind":"video","file":"Footage 3square.mp4","in":0,"blend":"screen","motion":{"position":[0.1526,0.93611]}},
+  {"name":"Footage 3square.mp4","track":11,"start":2.8,"end":5.3667,"kind":"video","file":"Footage 3square.mp4","in":0,"blend":"screen","opacity":[{"t":5,"v":100,"linear":true},{"t":5.3667,"v":0,"linear":true}],"motion":{"position":[0.1526,0.93611]}},
+  {"name":"Footage 3square.mp4","track":12,"start":0.4,"end":1.6,"kind":"video","file":"Footage 3square.mp4","in":0,"blend":"screen","opacity":[{"t":0.4,"v":0,"linear":true},{"t":0.7,"v":100,"linear":true}],"motion":{"position":[0.27396,0.93611]}},
+  {"name":"Footage 3square.mp4","track":12,"start":1.6,"end":2.8,"kind":"video","file":"Footage 3square.mp4","in":0,"blend":"screen","motion":{"position":[0.27396,0.93611]}},
+  {"name":"Footage 3square.mp4","track":12,"start":2.8,"end":5.3667,"kind":"video","file":"Footage 3square.mp4","in":0,"blend":"screen","opacity":[{"t":5,"v":100,"linear":true},{"t":5.3667,"v":0,"linear":true}],"motion":{"position":[0.27396,0.93611]}},
+  {"name":"Nested Logo 01","track":13,"start":0,"end":7.9667,"kind":"sequence","ref":"Nested Logo 01","in":0,"motion":{"position":[0.09896,0.13056],"scale":20}}
+ ]},
+ "Main Sequence 10":{"size":[1920,1080],"fps":30,"end":3.7,"clips":[
+  {"name":"Nested Shot 10","track":1,"start":0,"end":3.7,"kind":"sequence","ref":"Nested Shot 10","in":0},
+  {"name":"Color Matte 01","track":2,"start":0,"end":3.7,"kind":"matte","color":"#599eb2","opacity":65,"motion":{"position":[0.24115,-0.43611],"scale":154,"rotation":-38}},
+  {"name":"Color Matte 01","track":3,"start":0,"end":3.7,"kind":"matte","color":"#599eb2","opacity":65,"motion":{"position":[1.27917,-0.21759],"scale":154,"rotation":21}},
+  {"name":"Color Matte 01","track":4,"start":0,"end":3.7,"kind":"matte","color":"#599eb2","opacity":65,"motion":{"position":[0.12396,1.81019],"scale":154,"rotation":46}},
+  {"name":"Glitch.mp4","track":5,"start":0,"end":3.7,"kind":"video","file":"Glitch.mp4","in":13.6667,"speed":0.001,"blend":"screen","motion":{"position":[-0.01979,1.54352],"scale":144,"rotation":-90},"crop":{"top":56}},
+  {"name":"Square","track":6,"start":0,"end":3.7,"kind":"title","shapes":[{"type":"rect","x":743.489,"y":329.276,"w":435.023,"h":423.449,"fill":true}],"motion":{"position":[0.15104,0.24907]},"ramps":[{"from":[0.34062,0.44259],"fromColor":"#890784","to":[0.56927,0.76019],"toColor":"#3741cb"},{"from":[0.34062,0.34074],"fromColor":"#8af3f2","to":[0.56927,0.76019],"toColor":"#3741cb"}]},
+  {"name":"SubTitle 10","track":7,"start":0,"end":3.7,"kind":"sequence","ref":"SubTitle 10","in":0},
+  {"name":"Title 19 + Title 20","track":8,"start":0,"end":3.7,"kind":"sequence","ref":"Title 19 + Title 20","in":0},
+  {"name":"Footage 3square.mp4","track":9,"start":0.4667,"end":1.8,"kind":"video","file":"Footage 3square.mp4","in":0,"blend":"screen","opacity":[{"t":0.4667,"v":0,"linear":true},{"t":0.7333,"v":100,"linear":true}],"motion":{"position":[0.81823,0.05648],"rotation":180}},
+  {"name":"Footage 3square.mp4","track":9,"start":1.8,"end":3.7,"kind":"video","file":"Footage 3square.mp4","in":0,"blend":"screen","motion":{"position":[0.81823,0.05648],"rotation":180}},
+  {"name":"Footage 3square.mp4","track":10,"start":0.4667,"end":1.8,"kind":"video","file":"Footage 3square.mp4","in":0,"blend":"screen","opacity":[{"t":0.4667,"v":0,"linear":true},{"t":0.7333,"v":100,"linear":true}],"motion":{"position":[0.35,0.04907]}},
+  {"name":"Footage 3square.mp4","track":10,"start":1.8,"end":3.7,"kind":"video","file":"Footage 3square.mp4","in":0,"blend":"screen","motion":{"position":[0.35,0.04907]}},
+  {"name":"Nested Logo 01","track":11,"start":0,"end":3.7,"kind":"sequence","ref":"Nested Logo 01","in":0,"motion":{"position":[0.09948,0.90556],"scale":20}}
+ ]},
+ "Main Sequence 11":{"size":[1920,1080],"fps":30,"end":4.3333,"clips":[
+  {"name":"Nested Shot 11","track":1,"start":0,"end":4.3,"kind":"sequence","ref":"Nested Shot 11","in":0},
+  {"name":"Glitch.mp4","track":2,"start":0,"end":4.3,"kind":"video","file":"Glitch.mp4","in":13.6667,"speed":0.001,"blend":"screen","motion":{"position":[-0.03698,1.87315],"scale":137,"rotation":-90},"crop":{"top":56}},
+  {"name":"Glitch.mp4","track":3,"start":0,"end":4.3,"kind":"video","file":"Glitch.mp4","in":13.6667,"speed":0.001,"blend":"screen","motion":{"position":[0.63125,1.2213],"scale":137,"rotation":-90},"crop":{"top":56}},
+  {"name":"Figure 01","track":4,"start":0,"end":4.3,"kind":"title","shapes":[{"type":"rect","x":28.398,"y":11.79,"w":1861.83,"h":1038.43,"stroke":2}],"motion":{"position":[0.5,0.50741],"scale":102}},
+  {"name":"Tagline + figure","track":5,"start":0,"end":4.3,"kind":"sequence","ref":"Tagline + figure","in":0,"motion":{"position":[0.5,0.51852],"scale":[{"t":0,"v":100,"i":[16.667,0],"o":[9.391,0.1159]},{"t":4.3,"v":110,"i":[13.029,0.1186],"o":[16.667,0]}]},"crop":{"left":[{"t":0,"v":50,"i":[16.667,0],"o":[16.667,-3.4749]},{"t":3.1611,"v":24,"i":[100,0.8245],"o":[16.667,0]}],"right":[{"t":0,"v":50,"i":[16.667,0],"o":[13.423,-1.0442]},{"t":3.1611,"v":24,"i":[100,-0.8245],"o":[16.667,0]}]}},
+  {"name":"Lines 04.mp4","track":6,"start":0,"end":4.3333,"kind":"video","file":"Lines 04.mp4","in":0,"blend":"screen"},
+  {"name":"Lines 03.mp4","track":7,"start":0,"end":4.3333,"kind":"video","file":"Lines 03.mp4","in":0,"blend":"screen"},
+  {"name":"Nested Logo 02","track":8,"start":0,"end":4.3,"kind":"sequence","ref":"Nested Logo 02","in":0}
+ ]},
+ "Nested Shot 01":{"size":[1920,1080],"fps":30,"end":6.4667,"clips":[
+  {"name":"Placeholder.jpg","track":1,"start":0,"end":6.4667,"kind":"still","file":"Placeholder.jpg","opacity":[{"t":-0.0067,"v":0,"linear":true},{"t":1.0333,"v":100,"linear":true}],"grade":{"Temperature":-50,"Tint":0,"Exposure":0,"Contrast":66.7,"Highlights":33.3,"Shadows":-59.3,"Whites":0,"Blacks":-13,"Saturation":70.4,"Faded Film":22.2}}
+ ]},
+ "Title 02":{"size":[1920,1080],"fps":30,"end":5,"clips":[
+  {"name":"Graphic","track":1,"start":0,"end":5,"kind":"graphic","text":{"text":"SLIDESHOW","font":"Montserrat-Black","size":119.037,"tracking":0,"leading":0,"align":"center","fill":"#ffffff","position":[0.49976,0.59964]}}
+ ]},
+ "Title 01":{"size":[1920,1080],"fps":30,"end":5,"clips":[
+  {"name":"Graphic","track":3,"start":0,"end":5,"kind":"graphic","text":{"text":"CORPORATE","font":"Montserrat-Black","size":141.688,"tracking":0,"leading":0,"align":"center","fill":"#ffffff","position":[0.49948,0.5]}}
+ ]},
+ "Title 03 + figure":{"size":[1920,1080],"fps":30,"end":4,"clips":[
+  {"name":"Figure 02","track":1,"start":0,"end":4,"kind":"title","shapes":[{"type":"pill","x":540.866,"y":511.216,"w":840.267,"h":59.568,"stroke":6}],"motion":{"position":[0.5,0.64907]}},
+  {"name":"Title 03","track":2,"start":0,"end":4,"kind":"sequence","ref":"SubTitle 01","in":0}
+ ]},
+ "Nested Shot 02":{"size":[1920,1080],"fps":30,"end":5,"clips":[
+  {"name":"Placeholder.jpg","track":1,"start":0,"end":5,"kind":"still","file":"Placeholder.jpg"}
+ ]},
+ "SubTitle 02":{"size":[1920,1080],"fps":30,"end":5,"clips":[
+  {"name":"Graphic","track":1,"start":0,"end":5,"kind":"graphic","motion":{"position":[0.47448,0.5]},"text":{"text":"Summa ităque divisio de jure personārum haec est, quod \nomnes homĭnes aut libĕri sunt aut servi. Et libertas quidem est, \nex qua etiam libĕri vocantur, naturālis facultas ejus, quod cu\nīque facĕre libet, nisi si quid aut vi aut jure prohibētur. \nServĭtus autem est constitutio juris gentium, qua quis \ndominio aliēno contra natūram subicĭtur. \nServi autem ex eo appellāti sunt, quod \nimperatōres captīvos vendĕre jubent ac per hoc.","font":"Montserrat-Regular","size":26.404,"tracking":0,"leading":0,"align":"left","fill":"#ffffff","position":[0.06716,0.66804]}}
+ ]},
+ "Title 03 + Title 04":{"size":[1920,1080],"fps":30,"end":5,"clips":[
+  {"name":"Title 04","track":1,"start":0,"end":5,"kind":"sequence","ref":"Title 04","in":0,"motion":{"position":[{"t":0,"v":[-0.03073,0.5],"i":[16.667,0],"o":[22.258,0]},{"t":1.9333,"v":[0.5,0.5],"i":[100,0],"o":[16.667,0]}]}},
+  {"name":"Title 03","track":2,"start":0,"end":5,"kind":"sequence","ref":"Title 03","in":0,"motion":{"position":[{"t":0,"v":[0.14167,0.5],"i":[16.667,0],"o":[16.667,0]},{"t":1.9333,"v":[0.5,0.5],"i":[100,0],"o":[16.667,0]}]}},
+  {"name":"Adjustment Layer","track":3,"start":0,"end":5,"kind":"adjustment","crop":{"left":7}}
+ ]},
+ "Nested Logo 01":{"size":[1920,1080],"fps":30,"end":0,"clips":[]},
+ "Nested Shot 03":{"size":[1920,1080],"fps":30,"end":8.3667,"clips":[
+  {"name":"Placeholder.jpg","track":1,"start":0,"end":8.3667,"kind":"still","file":"Placeholder.jpg"}
+ ]},
+ "SubTitle 03":{"size":[1920,1080],"fps":30,"end":6.3,"clips":[
+  {"name":"Graphic","track":1,"start":0,"end":6.3,"kind":"graphic","motion":{"position":[0.95312,0.94907]},"text":{"text":"Summa ităque divisio de jure personārum haec est, quod \nomnes homĭnes aut libĕri sunt aut servi. Et libertas quidem est, \nex qua etiam libĕri vocantur, naturālis facultas ejus, quod cu\nīque facĕre libet, nisi si quid aut vi aut jure prohibētur. \nServĭtus autem est constitutio juris gentium, qua quis \ndominio aliēno contra natūram subicĭtur. \nServi autem ex eo appellāti sunt, quod \nimperatōres captīvos vendĕre jubent ac per hoc.","font":"Montserrat-Regular","size":26.404,"tracking":0,"leading":0,"align":"left","fill":"#ffffff","position":[0.04916,0.23147]}}
+ ]},
+ "Title 05 + Title 06":{"size":[1920,1080],"fps":30,"end":7.0667,"clips":[
+  {"name":"Title 06","track":1,"start":0,"end":7.0667,"kind":"sequence","ref":"Title 06","in":0,"motion":{"position":[{"t":0,"v":[0.16198,0.5],"i":[16.667,0],"o":[16.667,0]},{"t":1.7333,"v":[0.5,0.5],"i":[100,0],"o":[16.667,0]}]}},
+  {"name":"Title 05","track":2,"start":0,"end":7.0667,"kind":"sequence","ref":"Title 05","in":0,"motion":{"position":[{"t":0,"v":[0.33594,0.5],"i":[16.667,0],"o":[16.667,0]},{"t":1.7333,"v":[0.5,0.5],"i":[100,0],"o":[16.667,0]}]}},
+  {"name":"Adjustment Layer","track":3,"start":0,"end":7.0667,"kind":"adjustment","crop":{"left":7}}
+ ]},
+ "Nested Shot 04":{"size":[1920,1080],"fps":30,"end":5,"clips":[
+  {"name":"Placeholder.jpg","track":1,"start":0,"end":5,"kind":"still","file":"Placeholder.jpg"}
+ ]},
+ "SubTitle 04":{"size":[1920,1080],"fps":30,"end":5,"clips":[
+  {"name":"Graphic","track":1,"start":0,"end":5,"kind":"graphic","text":{"text":"Summa ităque divisio de jure personārum haec est, quod \nomnes homĭnes aut libĕri sunt aut servi. Et libertas quidem est, \nex qua etiam libĕri vocantur, naturālis facultas ejus, quod cu\nīque facĕre libet, nisi si quid aut vi aut jure prohibētur. \nServĭtus autem est constitutio juris gentium, qua quis \ndominio aliēno contra natūram subicĭtur. \nServi autem ex eo appellāti sunt, quod \nimperatōres captīvos vendĕre jubent ac per hoc.","font":"Montserrat-Regular","size":26.404,"tracking":0,"leading":0,"align":"left","fill":"#ffffff","position":[0.0488,0.67626]}}
+ ]},
+ "Title 07 + Title 08":{"size":[1920,1080],"fps":30,"end":5,"clips":[
+  {"name":"Rectangle","track":1,"start":0,"end":5,"kind":"title","shapes":[{"type":"rect","x":593,"y":366.125,"w":736,"h":293.304,"stroke":4}],"motion":{"position":[{"t":0,"v":[0.74583,0.60648],"i":[16.667,0],"o":[16.667,0]},{"t":1.6,"v":[0.74583,0.79722],"i":[100,0],"o":[16.667,0]}]}},
+  {"name":"Title 08","track":2,"start":0,"end":5,"kind":"sequence","ref":"Title 08","in":0,"motion":{"position":[{"t":0,"v":[0.5,0.26019],"i":[16.667,0],"o":[14.093,0]},{"t":2.1,"v":[0.49635,0.5],"i":[100,0],"o":[16.667,0]}]}},
+  {"name":"Title 07","track":3,"start":0,"end":5,"kind":"sequence","ref":"Title 07","in":0,"motion":{"position":[{"t":0,"v":[0.5,0.38148],"i":[16.667,0],"o":[14.093,0]},{"t":2.1,"v":[0.49167,0.5],"i":[100,0],"o":[16.667,0]}]}},
+  {"name":"Adjustment Layer","track":4,"start":0,"end":5,"kind":"adjustment","crop":{"top":63.5}}
+ ]},
+ "Nested Shot 05":{"size":[1920,1080],"fps":30,"end":8.2,"clips":[
+  {"name":"Placeholder.jpg","track":1,"start":0,"end":8.2,"kind":"still","file":"Placeholder.jpg"}
+ ]},
+ "SubTitle 05":{"size":[1920,1080],"fps":30,"end":9.3667,"clips":[
+  {"name":"Graphic","track":1,"start":0,"end":9.3667,"kind":"graphic","motion":{"position":[0.5,0.54167]},"text":{"text":"Summa ităque divisio de jure personārum haec est, quod \nomnes homĭnes aut libĕri sunt aut servi. Et libertas quidem est, \nex qua etiam libĕri vocantur, naturālis facultas ejus, quod cu\nīque facĕre libet, nisi si quid aut vi aut jure prohibētur. \nServĭtus autem est constitutio juris gentium, qua quis \ndominio aliēno contra natūram subicĭtur. \nServi autem ex eo appellāti sunt, quod \nimperatōres captīvos vendĕre jubent ac per hoc.","font":"Montserrat-Regular","size":26.404,"tracking":0,"leading":0,"align":"left","fill":"#ffffff","position":[0.02681,0.62113]}}
+ ]},
+ "Title 09 + Title 10":{"size":[1920,1080],"fps":30,"end":9.1333,"clips":[
+  {"name":"Rectangle","track":1,"start":0,"end":9.1333,"kind":"title","shapes":[{"type":"rect","x":593,"y":366.125,"w":736,"h":293.304,"stroke":4}],"motion":{"position":[{"t":0,"v":[0.23698,0.41944],"i":[16.667,0],"o":[13.718,0]},{"t":1.8333,"v":[0.23698,0.28056],"i":[100,0],"o":[16.667,0]}]}},
+  {"name":"Title 10","track":2,"start":0,"end":9.1333,"kind":"sequence","ref":"Title 10","in":0,"motion":{"position":[{"t":0,"v":[0.5,0.63519],"i":[16.667,0],"o":[10.002,0]},{"t":2.4333,"v":[0.5,0.5],"i":[100,0],"o":[16.667,0]}]}},
+  {"name":"Title 09","track":3,"start":0,"end":9.1333,"kind":"sequence","ref":"Title 09","in":0,"motion":{"position":[{"t":0,"v":[0.49896,0.74907],"i":[16.667,0],"o":[11.306,0]},{"t":2.4333,"v":[0.49896,0.50648],"i":[100,0],"o":[16.667,0]}]}},
+  {"name":"Adjustment Layer","track":4,"start":0,"end":9.1333,"kind":"adjustment","crop":{"bottom":60}}
+ ]},
+ "Nested Shot 06":{"size":[1920,1080],"fps":30,"end":9.1,"clips":[
+  {"name":"Placeholder.jpg","track":1,"start":0,"end":9.1,"kind":"still","file":"Placeholder.jpg"}
+ ]},
+ "SubTitle 06":{"size":[1920,1080],"fps":30,"end":9.5333,"clips":[
+  {"name":"Graphic","track":1,"start":0,"end":9.5333,"kind":"graphic","text":{"text":"Summa ităque divisio de jure personārum haec est, quod \nomnes homĭnes aut libĕri sunt aut servi. Et libertas quidem est, \nex qua etiam libĕri vocantur, naturālis facultas ejus, quod cu\nīque facĕre libet, nisi si quid aut vi aut jure prohibētur. \nServĭtus autem est constitutio juris gentium, qua quis \ndominio aliēno contra natūram subicĭtur. \nServi autem ex eo appellāti sunt, quod \nimperatōres captīvos vendĕre jubent ac per hoc.","font":"Montserrat-Regular","size":26.404,"tracking":0,"leading":0,"align":"left","fill":"#ffffff","position":[0.55007,0.1599]}}
+ ]},
+ "Title 11 + Title 12":{"size":[1920,1080],"fps":30,"end":9.4667,"clips":[
+  {"name":"Rectangle","track":1,"start":0,"end":9.4667,"kind":"title","shapes":[{"type":"rect","x":593,"y":366.125,"w":736,"h":293.304,"stroke":4}],"motion":{"position":[{"t":0,"v":[0.99167,0.76296],"i":[100,0],"o":[16.667,0]},{"t":2.2,"v":[0.73958,0.76296],"i":[100,0],"o":[11.753,0]}]}},
+  {"name":"Title 12","track":2,"start":0,"end":9.4667,"kind":"sequence","ref":"Title 12","in":0,"motion":{"position":[{"t":0,"v":[0.96719,0.5],"i":[16.667,0],"o":[21.898,0]},{"t":2.0667,"v":[0.5,0.5],"i":[100,0],"o":[16.667,0]}]}},
+  {"name":"Title 11","track":3,"start":0,"end":9.4667,"kind":"sequence","ref":"Title 11","in":0,"motion":{"position":[{"t":0,"v":[0.80365,0.5],"i":[16.667,0],"o":[16.667,0]},{"t":2.0667,"v":[0.5,0.5],"i":[100,0],"o":[16.667,0]}]}},
+  {"name":"Adjustment Layer","track":4,"start":0,"end":9.4667,"kind":"adjustment","crop":{"right":6}}
+ ]},
+ "Nested Shot 07":{"size":[1920,1080],"fps":30,"end":5.6,"clips":[
+  {"name":"Placeholder.jpg","track":1,"start":0,"end":5.6,"kind":"still","file":"Placeholder.jpg"}
+ ]},
+ "SubTitle 07":{"size":[1920,1080],"fps":30,"end":5,"clips":[
+  {"name":"Graphic","track":1,"start":0,"end":5,"kind":"graphic","text":{"text":"Summa ităque divisio de jure personārum haec est, quod \nomnes homĭnes aut libĕri sunt aut servi. Et libertas quidem est, \nex qua etiam libĕri vocantur, naturālis facultas ejus, quod cu\nīque facĕre libet, nisi si quid aut vi aut jure prohibētur. \nServĭtus autem est constitutio juris gentium, qua quis \ndominio aliēno contra natūram subicĭtur. \nServi autem ex eo appellāti sunt, quod \nimperatōres captīvos vendĕre jubent ac per hoc.","font":"Montserrat-Regular","size":26.404,"tracking":0,"leading":0,"align":"left","fill":"#ffffff","position":[0.5575,0.63994]}}
+ ]},
+ "Rec 1/2 bot":{"size":[1920,1080],"fps":30,"end":5,"clips":[
+  {"name":"Rectangle","track":1,"start":0,"end":5,"kind":"title","shapes":[{"type":"rect","x":593,"y":366.125,"w":736,"h":293.304,"stroke":4}],"motion":{"position":[{"t":0,"v":[0.75,0.36389],"i":[16.667,0],"o":[16.667,0]},{"t":0.8667,"v":[0.75,0.31389],"i":[100,0],"o":[16.667,0]}]}},
+  {"name":"Adjustment Layer","track":2,"start":0,"end":5,"kind":"adjustment","crop":{"bottom":70.5}}
+ ]},
+ "Rec 1/2 top":{"size":[1920,1080],"fps":30,"end":5,"clips":[
+  {"name":"Rectangle","track":1,"start":0,"end":5,"kind":"title","shapes":[{"type":"rect","x":593,"y":366.125,"w":736,"h":293.304,"stroke":4}],"motion":{"position":[{"t":0,"v":[0.75,0.26481],"i":[16.667,0],"o":[16.667,0]},{"t":0.8667,"v":[0.75,0.31389],"i":[100,0],"o":[16.667,0]}]}},
+  {"name":"Adjustment Layer","track":2,"start":0,"end":5,"kind":"adjustment","crop":{"top":29.5}}
+ ]},
+ "Title 14 + adj":{"size":[1920,1080],"fps":30,"end":5,"clips":[
+  {"name":"Title 14","track":1,"start":0,"end":5,"kind":"sequence","ref":"Title 14","in":0,"motion":{"position":[{"t":0,"v":[0.5,0.41204],"i":[16.667,0],"o":[13.548,0]},{"t":1.7333,"v":[0.5,0.5],"i":[100,0],"o":[16.667,0]}]}},
+  {"name":"Adjustment Layer","track":2,"start":0,"end":5,"kind":"adjustment","crop":{"top":29.5}}
+ ]},
+ "Title 13 + adj":{"size":[1920,1080],"fps":30,"end":5,"clips":[
+  {"name":"Title 13","track":1,"start":0,"end":5,"kind":"sequence","ref":"Title 13","in":0,"motion":{"position":[{"t":0,"v":[0.5,0.61296],"i":[16.667,0],"o":[16.667,0]},{"t":1.7333,"v":[0.5,0.5],"i":[100,0],"o":[16.667,0]}]}},
+  {"name":"Adjustment Layer","track":2,"start":0,"end":5,"kind":"adjustment","crop":{"bottom":70.5}}
+ ]},
+ "Nested Shot 08":{"size":[1920,1080],"fps":30,"end":5,"clips":[
+  {"name":"Placeholder.jpg","track":1,"start":0,"end":5,"kind":"still","file":"Placeholder.jpg"}
+ ]},
+ "SubTitle 08":{"size":[1920,1080],"fps":30,"end":5,"clips":[
+  {"name":"Graphic","track":1,"start":0,"end":5,"kind":"graphic","text":{"text":"Summa ităque divisio de jure personārum haec est, \nquod omnes homĭnes aut libĕri sunt aut servi. \nEt libertas quidem est, ex qua etiam libĕri vocantur, \nnaturālis facultas ejus, quod cu\nīque facĕre libet, nisi si quid aut vi aut jure prohibētur. \nServĭtus autem est constitutio juris gentium, qua quis \ndominio aliēno contra natūram subicĭtur. \n","font":"Montserrat-Regular","size":26.404,"tracking":0,"leading":0,"align":"left","fill":"#ffffff","position":[0.03179,0.16873]}}
+ ]},
+ "Title 15 + Title 16":{"size":[1920,1080],"fps":30,"end":5,"clips":[
+  {"name":"Rectangle","track":1,"start":0,"end":5,"kind":"title","shapes":[{"type":"rect","x":593,"y":366.125,"w":736,"h":293.304,"stroke":4}],"motion":{"position":[{"t":0,"v":[0.06667,0.75185],"i":[16.667,0],"o":[16.667,0]},{"t":1.6333,"v":[0.24844,0.75185],"i":[100,0],"o":[16.667,0]}]}},
+  {"name":"Title 16","track":2,"start":0,"end":5,"kind":"sequence","ref":"Title 16","in":0,"motion":{"position":[{"t":0,"v":[0.12969,0.5],"i":[16.667,0],"o":[16.667,0]},{"t":2,"v":[0.5,0.5],"i":[100,0],"o":[16.667,0]}]}},
+  {"name":"Title 15","track":3,"start":0,"end":5,"kind":"sequence","ref":"Title 15","in":0,"motion":{"position":[{"t":0,"v":[0.26875,0.5],"i":[16.667,0],"o":[13.964,0]},{"t":2,"v":[0.5,0.5],"i":[100,0],"o":[16.667,0]}]}},
+  {"name":"Adjustment Layer","track":4,"start":0,"end":5,"kind":"adjustment","crop":{"left":5.5}}
+ ]},
+ "Nested Shot 09":{"size":[1920,1080],"fps":30,"end":8.7667,"clips":[
+  {"name":"Placeholder.jpg","track":1,"start":0,"end":8.7667,"kind":"still","file":"Placeholder.jpg"}
+ ]},
+ "SubTitle 09":{"size":[1920,1080],"fps":30,"end":9.7333,"clips":[
+  {"name":"Graphic","track":1,"start":0,"end":9.7333,"kind":"graphic","text":{"text":"Summa ităque divisio de jure personārum haec est, quod \nomnes homĭnes aut libĕri sunt aut servi. Et libertas quidem est, \nex qua etiam libĕri vocantur, naturālis facultas ejus, quod cu\nīque facĕre libet, nisi si quid aut vi aut jure prohibētur. \nServĭtus autem est constitutio juris gentium, qua quis \ndominio aliēno contra natūram subicĭtur. \nServi autem ex eo appellāti sunt, quod \nimperatōres captīvos vendĕre jubent ac per hoc.","font":"Montserrat-Regular","size":26.404,"tracking":0,"leading":0,"align":"left","fill":"#ffffff","position":[0.04755,0.67583]}}
+ ]},
+ "Title 18 + adj":{"size":[1920,1080],"fps":30,"end":8.7333,"clips":[
+  {"name":"Title 18","track":1,"start":0,"end":8.7333,"kind":"sequence","ref":"Title 18","in":0,"motion":{"position":[{"t":0,"v":[0.5,0.62685],"i":[16.667,0],"o":[14.103,0]},{"t":2.0667,"v":[0.5,0.5],"i":[100,0],"o":[16.667,0]}]}},
+  {"name":"Adjustment Layer","track":2,"start":0,"end":8.7333,"kind":"adjustment","crop":{"bottom":10}}
+ ]},
+ "Title 17 + adj":{"size":[1920,1080],"fps":30,"end":9.1333,"clips":[
+  {"name":"Title 17","track":1,"start":0,"end":9.1333,"kind":"sequence","ref":"Title 17","in":0,"motion":{"position":[{"t":0,"v":[0.5,0.36759],"i":[16.667,0],"o":[14.103,0]},{"t":2.0667,"v":[0.5,0.5],"i":[100,0],"o":[16.667,0]}]}},
+  {"name":"Adjustment Layer","track":2,"start":0,"end":9.1333,"kind":"adjustment","crop":{"top":62.5}}
+ ]},
+ "Nested Shot 10":{"size":[1920,1080],"fps":30,"end":5,"clips":[
+  {"name":"Placeholder.jpg","track":1,"start":0,"end":5,"kind":"still","file":"Placeholder.jpg"}
+ ]},
+ "SubTitle 10":{"size":[1920,1080],"fps":30,"end":3.7,"clips":[
+  {"name":"Graphic","track":1,"start":0,"end":3.7,"kind":"graphic","text":{"text":"Summa ităque divisio de jure personārum haec est, quod \nomnes homĭnes aut libĕri sunt aut servi. Et libertas quidem est, \nex qua etiam libĕri vocantur, naturālis facultas ejus, quod cu\nīque facĕre libet, nisi si quid aut vi aut jure prohibētur. \nServĭtus autem est constitutio juris gentium, qua quis \ndominio aliēno contra natūram subicĭtur. \nServi autem ex eo appellāti sunt, quod \nimperatōres captīvos vendĕre jubent ac per hoc.","font":"Montserrat-Regular","size":26.404,"tracking":0,"leading":0,"align":"left","fill":"#ffffff","position":[0.55118,0.13941]}}
+ ]},
+ "Title 19 + Title 20":{"size":[1920,1080],"fps":30,"end":3.7,"clips":[
+  {"name":"Rectangle","track":1,"start":0,"end":3.7,"kind":"title","shapes":[{"type":"rect","x":593,"y":366.125,"w":736,"h":293.304,"stroke":4}],"motion":{"position":[{"t":0,"v":[0.25521,0.15556],"i":[16.667,0],"o":[16.667,0]},{"t":1.4667,"v":[0.25521,0.27315],"i":[100,0],"o":[16.667,0]}]}},
+  {"name":"Title 20","track":2,"start":0,"end":3.7,"kind":"sequence","ref":"Title 20","in":0,"motion":{"position":[{"t":0,"v":[0.5,0.25093],"i":[16.667,0],"o":[16.667,0]},{"t":1.8333,"v":[0.5,0.5],"i":[100,0],"o":[16.667,0]}]}},
+  {"name":"Title 19","track":3,"start":0,"end":3.7,"kind":"sequence","ref":"Title 19","in":0,"motion":{"position":[{"t":0,"v":[0.5,0.37222],"i":[16.667,0],"o":[16.667,0]},{"t":1.8333,"v":[0.5,0.5],"i":[100,0],"o":[16.667,0]}]}},
+  {"name":"Adjustment Layer","track":4,"start":0,"end":3.7,"kind":"adjustment","crop":{"top":11}}
+ ]},
+ "Nested Shot 11":{"size":[1920,1080],"fps":30,"end":5,"clips":[
+  {"name":"Placeholder.jpg","track":1,"start":0,"end":5,"kind":"still","file":"Placeholder.jpg"}
+ ]},
+ "Tagline + figure":{"size":[1920,1080],"fps":30,"end":4.3,"clips":[
+  {"name":"Figure 02","track":1,"start":0,"end":4.3,"kind":"title","shapes":[{"type":"pill","x":540.866,"y":511.216,"w":840.267,"h":59.568,"stroke":6}],"motion":{"position":[0.5,0.6287]}},
+  {"name":"TagLine (End Scene)","track":2,"start":0,"end":4.3,"kind":"sequence","ref":"TagLine (End Scene)","in":0}
+ ]},
+ "Nested Logo 02":{"size":[1920,1080],"fps":30,"end":0,"clips":[]},
+ "SubTitle 01":{"size":[1920,1080],"fps":30,"end":4.6,"clips":[
+  {"name":"Graphic","track":1,"start":0,"end":4.6,"kind":"graphic","text":{"text":"PREMIERE PRO TEMPLATE","font":"Montserrat-Regular","size":42.562,"tracking":0,"leading":0,"align":"center","fill":"#ffffff","position":[0.49926,0.66414]}}
+ ]},
+ "Title 04":{"size":[1920,1080],"fps":30,"end":5,"clips":[
+  {"name":"Graphic","track":1,"start":0,"end":5,"kind":"graphic","text":{"text":"PURPOSES","font":"Montserrat-Bold","size":150.438,"tracking":0,"leading":0,"align":"left","fill":"#ffffff","position":[0.08622,0.39525]}}
+ ]},
+ "Title 03":{"size":[1920,1080],"fps":30,"end":5,"clips":[
+  {"name":"Graphic","track":1,"start":0,"end":5,"kind":"graphic","text":{"text":"BUSINESS","font":"Montserrat-Medium","size":125.034,"tracking":0,"leading":0,"align":"left","fill":"#ffffff","position":[0.08714,0.27319]}}
+ ]},
+ "Title 06":{"size":[1920,1080],"fps":30,"end":7.3667,"clips":[
+  {"name":"Graphic","track":1,"start":0,"end":7.3667,"kind":"graphic","text":{"text":"RENDER","font":"Montserrat-Bold","size":142.966,"tracking":0,"leading":0,"align":"left","fill":"#ffffff","position":[0.08671,0.87644]}}
+ ]},
+ "Title 05":{"size":[1920,1080],"fps":30,"end":7.7333,"clips":[
+  {"name":"Graphic","track":1,"start":0,"end":7.7333,"kind":"graphic","text":{"text":"FAST","font":"Montserrat-Regular","size":111.584,"tracking":0,"leading":0,"align":"left","fill":"#ffffff","position":[0.08644,0.75728]}}
+ ]},
+ "Title 08":{"size":[1920,1080],"fps":30,"end":5,"clips":[
+  {"name":"Graphic","track":1,"start":0,"end":5,"kind":"graphic","motion":{"position":[0.775,0.5]},"text":{"text":"DESIGN","font":"Montserrat-Bold","size":151.933,"tracking":0,"leading":0,"align":"right","fill":"#ffffff","position":[0.65678,0.87447]}}
+ ]},
+ "Title 07":{"size":[1920,1080],"fps":30,"end":5,"clips":[
+  {"name":"Graphic","track":1,"start":0,"end":5,"kind":"graphic","motion":{"position":[0.75729,0.5]},"text":{"text":"AWESOME","font":"Montserrat-ExtraLight","size":125.034,"tracking":0,"leading":0,"align":"right","fill":"#ffffff","position":[0.67982,0.75029]}}
+ ]},
+ "Title 10":{"size":[1920,1080],"fps":30,"end":9.3667,"clips":[
+  {"name":"Graphic","track":1,"start":0,"end":9.3667,"kind":"graphic","text":{"text":"CORPORATE","font":"Montserrat-Bold","size":148.944,"tracking":0,"leading":0,"align":"left","fill":"#ffffff","position":[0.0601,0.358]}}
+ ]},
+ "Title 09":{"size":[1920,1080],"fps":30,"end":12.4,"clips":[
+  {"name":"Graphic","track":1,"start":0,"end":12.4,"kind":"graphic","text":{"text":"CLEAN","font":"Montserrat-Regular","size":131.011,"tracking":0,"leading":0,"align":"left","fill":"#ffffff","position":[0.06173,0.23376]}}
+ ]},
+ "Title 12":{"size":[1920,1080],"fps":30,"end":10.4667,"clips":[
+  {"name":"Graphic","track":1,"start":0,"end":10.4667,"kind":"graphic","motion":{"position":[0.69635,0.5]},"text":{"text":"CUSTOMIZE","font":"Montserrat-SemiBold","size":141.472,"tracking":0,"leading":0,"align":"right","fill":"#ffffff","position":[0.72711,0.8392]}}
+ ]},
+ "Title 11":{"size":[1920,1080],"fps":30,"end":10.2333,"clips":[
+  {"name":"Graphic","track":1,"start":0,"end":10.2333,"kind":"graphic","motion":{"position":[0.79115,0.5]},"text":{"text":"EASY TO","font":"Montserrat-Regular","size":126.528,"tracking":0,"leading":0,"align":"right","fill":"#ffffff","position":[0.6337,0.72168]}}
+ ]},
+ "Title 14":{"size":[1920,1080],"fps":30,"end":5,"clips":[
+  {"name":"Graphic","track":1,"start":0,"end":5,"kind":"graphic","text":{"text":"TEMPLATE","font":"Montserrat-Regular","size":117.562,"tracking":0,"leading":0,"align":"right","fill":"#ffffff","position":[0.6677,0.3842]}}
+ ]},
+ "Title 13":{"size":[1920,1080],"fps":30,"end":5,"clips":[
+  {"name":"Graphic","track":1,"start":0,"end":5,"kind":"graphic","text":{"text":"BUSINESS","font":"Montserrat-Bold","size":134,"tracking":0,"leading":0,"align":"right","fill":"#ffffff","position":[0.6816,0.27725]}}
+ ]},
+ "Title 16":{"size":[1920,1080],"fps":30,"end":5,"clips":[
+  {"name":"Graphic","track":1,"start":0,"end":5,"kind":"graphic","text":{"text":"SUCCESS","font":"Montserrat-Bold","size":144.461,"tracking":0,"leading":0,"align":"left","fill":"#ffffff","position":[0.06812,0.82792]}}
+ ]},
+ "Title 15":{"size":[1920,1080],"fps":30,"end":5,"clips":[
+  {"name":"Graphic","track":17,"start":0,"end":5,"kind":"graphic","text":{"text":"YOUR","font":"Montserrat-Regular","size":142.966,"tracking":0,"leading":0,"align":"left","fill":"#ffffff","position":[0.06923,0.7154]}}
+ ]},
+ "Title 18":{"size":[1920,1080],"fps":30,"end":9.1333,"clips":[
+  {"name":"Graphic","track":1,"start":0,"end":9.1333,"kind":"graphic","text":{"text":"IDEA","font":"Montserrat-Regular","size":136.989,"tracking":0,"leading":0,"align":"right","fill":"#ffffff","position":[0.90152,0.86295]}}
+ ]},
+ "Title 17":{"size":[1920,1080],"fps":30,"end":10.1333,"clips":[
+  {"name":"Graphic","track":1,"start":0,"end":10.1333,"kind":"graphic","text":{"text":"CREATIVE","font":"Montserrat-Bold","size":153.427,"tracking":0,"leading":0,"align":"right","fill":"#ffffff","position":[0.90312,0.75556]}}
+ ]},
+ "Title 20":{"size":[1920,1080],"fps":30,"end":3.7,"clips":[
+  {"name":"Graphic","track":1,"start":0,"end":3.7,"kind":"graphic","text":{"text":"STYLE","font":"Montserrat-Regular","size":141.472,"tracking":0,"leading":0,"align":"left","fill":"#ffffff","position":[0.07489,0.35775]}}
+ ]},
+ "Title 19":{"size":[1920,1080],"fps":30,"end":3.7,"clips":[
+  {"name":"Graphic","track":1,"start":0,"end":3.7,"kind":"graphic","text":{"text":"ELEGANT","font":"Montserrat-Bold","size":147.449,"tracking":0,"leading":0,"align":"left","fill":"#ffffff","position":[0.07332,0.23574]}}
+ ]},
+ "TagLine (End Scene)":{"size":[1920,1080],"fps":30,"end":4.3,"clips":[
+  {"name":"Graphic","track":1,"start":0,"end":4.3,"kind":"graphic","text":{"text":"YOUR TAGLINE","font":"Montserrat-Regular","size":48.82,"tracking":0,"leading":0,"align":"center","fill":"#ffffff","position":[0.50026,0.64444]}}
+ ]}
+}}
