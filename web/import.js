@@ -284,8 +284,8 @@ export async function importer(ctx) {
       })];
     }
 
-    const taker = (item, words, accept, use) => {
-      const file = h('input', { type: 'file', class: 'sr', tabIndex: -1, accept, 'aria-label': `${words} for ${item}`, onchange: () => { const f = fromInput(file.files); file.value = ''; if (f.length) use(f); } });
+    const taker = (item, words, accept, use, multiple = false) => {
+      const file = h('input', { type: 'file', class: 'sr', tabIndex: -1, accept, multiple, 'aria-label': `${words} for ${item}`, onchange: () => { const f = fromInput(file.files); file.value = ''; if (f.length) use(f); } });
       const box = h('div', { class: 'taker' }, button(words, { ic: 'upload', onclick: () => file.click() }), file);
       return { box, arm: (li) => { li.addEventListener('dragover', (e) => { if (holdsFiles(e)) { e.preventDefault(); e.stopPropagation(); li.classList.add('over'); } }); li.addEventListener('dragleave', () => li.classList.remove('over')); li.addEventListener('drop', async (e) => { e.preventDefault(); e.stopPropagation(); li.classList.remove('over'); const f = await fromDrop(e.dataTransfer); if (f.length) use(f); }); return li; } };
     };
@@ -293,7 +293,7 @@ export async function importer(ctx) {
     function files() {
       const need = missing(), whyOf = (n) => (n.why ? sentence([n.why, n.hint].filter(Boolean).join('. ')) : ''), shared = [...new Set(need.map(whyOf))].filter((w) => w && need.filter((n) => whyOf(n) === w).length > 1), got = Object.values(pkg.media ?? {}).filter((x) => x?.name);
       return [h('h2', {}, need.length ? 'Needs a file from you' : 'Every file is here'), h('p', { class: 'hint' }, need.length ? `${need.every((n) => n.why) ? 'These came with the project, but cannot be shown.' : 'The project points to these but they did not come with it.'} A soft placeholder stands in until you add them.` : got.length ? 'These came with the project.' : 'This project uses no pictures, video or sound from outside.'),
-        shared.map((w) => h('p', { class: 'hint' }, w)), need.length > 1 && taker('all of them', 'Add several files at once', MEDIA, (f) => add(f)).box,
+        shared.map((w) => h('p', { class: 'hint' }, w)), need.length > 1 && taker('all of them', 'Add several files at once', MEDIA, add, true).box,
         need.length > 0 && h('ul', { class: 'asks' }, need.map((n) => { const [art, word] = KIND[n.kind] ?? ['file', 'File'], t = taker(n.file, 'Add', n.kind === 'video' ? 'video/*' : n.kind === 'audio' ? 'audio/*' : 'image/*,.psd,.ai', (f) => add(f.map((x) => ({ ...x, asset: n.asset, for: n.file })))); return t.arm(h('li', {}, h('span', { class: 'pic' }, icon(art)), h('span', { class: 'grow' }, h('span', { class: 'name', title: n.file }, n.file), h('small', {}, n.why ? (shared.includes(whyOf(n)) ? word : whyOf(n)) : n.label && n.label !== word ? `${word}, shown as ${n.label}` : word)), t.box)); })),
         got.length > 0 && [need.length > 0 && h('h3', {}, 'Already here'), h('ul', { class: 'asks quiet' }, got.slice(0, 60).map((x) => h('li', {}, h('span', { class: 'pic' }, icon(/^video/.test(x.type) ? 'play' : /^audio/.test(x.type) ? 'music' : 'image')), h('span', { class: 'grow' }, h('span', { class: 'name', title: x.name }, x.name), h('small', {}, x.width ? `${x.width} x ${x.height}` : x.duration ? seconds(x.duration) : '')))))]];
     }

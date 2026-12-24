@@ -78,7 +78,7 @@ const REF_STOP = new Set(words('the a an my our your this that of on in for at f
 const REF_ALL = new Set(words('all every each both any'));
 const REF_NOISE = new Set(words('text colour words copy field image part value level font lettering'));
 // The second line that belongs to a slot called line1 (or its size), if there is one.
-const lineTwo = (model, s) => (s.field === 'line1' ? model.slots.find((x) => x.field === 'line2' && x.kind === s.kind && x.n === s.n && x.scaled === s.scaled) : undefined);
+const lineTwo = (model, s) => (s.field === 'line1' && !model.imported ? model.slots.find((x) => x.field === 'line2' && x.kind === s.kind && x.n === s.n && x.scaled === s.scaled) : undefined);
 const PRONOUN_IN = /\b(?:it|that|this|them|these|those|that one|this one)\b/i;
 const PRONOUN = /^(it|that|this|them|these|those|that one|this one|the same)$/i;
 
@@ -275,7 +275,7 @@ function buildModel(manifest) {
     for (const k of kinds.keys()) if ((KIND_WORDS[k] ?? [k]).some((x) => x === singular(w) || (w.length > 4 && wordMatch(w, x) !== null))) return k;
     return indexed.length === 1 && KIND_WORDS.scene.includes(singular(w)) ? indexed[0] : null;
   };
-  const model = { slots, kinds, kindOf, byId: new Map(slots.map((s) => [s.id, s])) };
+  const model = { slots, kinds, kindOf, imported: !!manifest.imported, byId: new Map(slots.map((s) => [s.id, s])) };
   for (const s of slots) {
     const syn = SYNONYMS[plain(s.field)] ?? SYNONYMS[plain(s.base)] ?? [], names = [[s.label, 3, true], [`${s.groupLabel} ${s.label}`, 3, true]];
     if (s.scaled) for (const w of [s.field, ...syn]) names.push([`${w} size`, 2], [`${w} scale`, 2]);
@@ -297,11 +297,15 @@ function buildModel(manifest) {
 function slotName(model, s) {
   if (s.toggle) return uncap(s.label.replace(/^(?:show|use)\s+/i, ''));
   const text = s.label.replace(/^([^,]+), (\w+)$/, (_, a, b) => `${b} ${uncap(a)}`);
+  if (model.imported) {
+    const shared = model.slots.some((x) => x.group !== s.group && plain(x.label) === plain(s.label));
+    return uncap(shared && s.groupLabel ? `${s.groupLabel} ${uncap(text)}` : text);
+  }
   const scope = !s.kind ? '' : s.groupLabel && tokens(s.groupLabel).some((w) => model.kindOf(w) === s.kind) ? s.groupLabel : `${s.kind}${s.n ? ` ${s.n}` : ''}`;
   return uncap(scope && !` ${tokens(text).join(' ')} `.includes(` ${tokens(scope).join(' ')} `) ? `${scope} ${uncap(text)}` : text);
 }
-const withThe = (model, s) => (s.n ? slotName(model, s) : `the ${slotName(model, s)}`);
-const SAMPLES = [[/^price$/, '$79'], [/oldprice/, '$99'], [/^name$/, 'Maya Lind'], [/^role$/, 'Head of Research'], [/subtitle/, 'Made for every day'], [/legal/, 'Terms apply'], [/tagline/, 'Built to last'], [/line2/, 'Finish'], [/line1/, 'Strong'], [/body|description/, 'Ready when you are']];
+const withThe = (model, s) => ((model.imported ? /^\p{L}+ \d+ \p{L}|\p{L} \d+$/u.test(slotName(model, s)) : s.n) ? slotName(model, s) : `the ${slotName(model, s)}`);
+const SAMPLES = [[/^price$/, '$79'], [/oldprice/, '$99'], [/^name$/, 'Maya Lind'], [/^role$/, 'Head of Research'], [/subtitle/, 'Made for every day'], [/legal/, 'Terms apply'], [/^webaddress/, 'www.example.com'], [/^email/, 'hello@example.com'], [/^phonenumber/, '555 0100'], [/^socialhandle/, '@example'], [/tagline/, 'Built to last'], [/line2/, 'Finish'], [/line1/, 'Strong'], [/body|description/, 'Ready when you are']];
 const wording = (s) => SAMPLES.find(([re]) => re.test(plain(s.field)))?.[1] ?? (s.kind === 'product' ? 'New Arrival' : 'Half Year Review');
 // A request that would work for this slot, or for the first main text.
 function sampleFor(model, slot) {
@@ -375,13 +379,17 @@ class Run {
     return slots.filter((s) => !second.has(s)).map((s) => (slots.includes(lineTwo(this.model, s)) ? `${s.kind} ${s.n} headline${s.scaled ? ' size' : ''}` : this.name(s)));
   }
   names(slots, asked) {
-    const all = this.labels(slots), nouns = new Set(all.map((x) => x.replace(/^\w+ \d+ /, ''))), one = slots[0], like = (s) => s.field === one?.field && s.kind === one.kind && s.scaled === one.scaled;
-    if (all.length > 2 && one.n && nouns.size === 1 && slots.filter(like).length === this.model.slots.filter((s) => like(s) && !s.locked).length && slots.filter(like).length === all.length) return `all ${Object.keys(NUMBERS)[all.length - 1] ?? all.length} ${one.kind} ${[...nouns][0].replace(/([^s])$/, '$1s')}`;
+    const all = this.labels(slots), nouns = new Set(all.map((x) => x.replace(/^\w+ \d+ /, ''))), one = slots[0], word = this.model.imported ? /^(\p{L}+) \d+ /u.exec(all[0] ?? '')?.[1] : one?.kind, like = (s) => s.field === one?.field && s.kind === one.kind && s.scaled === one.scaled;
+    if (all.length > 2 && one.n && word && nouns.size === 1 && slots.filter(like).length === this.model.slots.filter((s) => like(s) && !s.locked).length && slots.filter(like).length === all.length) return `all ${Object.keys(NUMBERS)[all.length - 1] ?? all.length} ${word} ${[...nouns][0].replace(/([^s])$/, '$1s')}`;
     return all.length < 4 ? list(all) : nouns.size === 1 ? `${all.length} ${[...nouns][0].replace(/([^s])$/, '$1s')}` : `${all.length} ${asked ? `${asked}s` : slots.every((s) => s.type === 'image') ? 'pictures' : 'fields'}`;
   }
   be(slots) { return `${this.names(slots)} ${this.labels(slots).length > 1 ? 'are' : 'is'}`; }
   each(changes, asked) { const slots = changes.map((c) => c.slot); return `${this.names(slots, asked)} ${areNow(this.labels(slots).length)}`; }
-  scopeName({ kind, ns }) { return ns.length ? list(ns.map((n) => `${kind} ${n === -1 ? this.model.kinds.get(kind) : n}`)) : `the ${kind}`; }
+  scopeName({ kind, ns }) {
+    const of = (n) => uncap(this.model.slots.find((s) => s.kind === kind && (n === undefined || s.n === (n === -1 ? this.model.kinds.get(kind) : n)))?.groupLabel || `${kind}${n === undefined ? '' : ` ${n}`}`);
+    if (this.model.imported) return ns.length ? list(ns.map(of)) : of();
+    return ns.length ? list(ns.map((n) => `${kind} ${n === -1 ? this.model.kinds.get(kind) : n}`)) : `the ${kind}`;
+  }
   fail(type, message, certain = type !== 'unknown', choices) { this.problems.push({ type, message, choices }); if (!certain) this.certain = false; return false; }
   // A question. `choices` gives [label, request] pairs; only those that work are offered.
   ask(message, choices, certain = true) { return this.fail('ask', message, certain, choices); }
@@ -451,6 +459,10 @@ class Run {
     const fits = (s) => (!types || types.includes(s.type)) && (!pool || pool.includes(s));
     if (/^(?:both|both of them|them both|all of them)$/i.test(raw)) { const slots = [...new Set(this.trail.slice(/^all/i.test(raw) ? 0 : -2).flat())].filter(fits); return slots.length ? { slots, all: true } : none; }
     if (PRONOUN.test(raw)) { const slots = (this.last ?? []).filter(fits); return slots.length ? { slots } : none; }
+    if (this.model.imported && key === 'names' && !every) {
+      const bare = (x) => tokens(x).filter((w) => w !== 'the' && w !== 'in').join(' '), said = bare(raw), own = this.model.slots.filter((s) => fits(s) && [s.label, `${s.groupLabel} ${s.label}`, `${s.label} ${s.groupLabel}`].some((x) => bare(x) === said));
+      if (own.length === 1) return { slots: own };
+    }
     const ref = readRef(raw, this.model), max = this.model.kinds.get(ref.kind) ?? 0;
     const ns = ref.ns.map((n) => (n === -1 ? max : n)), bad = ns.find((n) => n < 1 || n > max);
     if (bad !== undefined) return { slots: [], why: 'scope', message: `there is no ${ref.kind} ${bad} in this template` };
@@ -1634,7 +1646,7 @@ export function suggestions(manifest) {
   if (price) out.push(cap(sampleFor(model, price)));
   if (color) out.push(`Make ${withThe(model, color)} navy`);
   if ((manifest?.formats ?? []).includes('9x16')) out.push('Make it vertical');
-  out.push('Translate it into German');
+  if (!model.imported) out.push('Translate it into German');
   if (music) out.push('Remove the music');
   return out;
 }

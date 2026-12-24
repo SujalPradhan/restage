@@ -189,13 +189,13 @@ const swaps = (want, got) => want === got || (want === 'psd' && got === 'image')
 // Finds the file for one asset among what the person gave. A file may stand in for several assets.
 export function findFile(asset, files) {
   if (!asset.file && !asset.path) return null;
-  const given = files.find((f) => f.asset === asset.id); if (given) return given;
   const name = baseName(asset.file || asset.path), ext = extOf(name), exact = fold(name), stem = fold(stemOf(name)), soft = loose(stemOf(name)), dirs = folders(asset.path);
   let best = null, top = 0;
   for (const f of files) {
     const kind = mediaKind(f.name); if (!kind) continue;
     const other = extOf(f.name), wants = mediaKind(name) ?? asset.kind;
     if (!swaps(wants, kind)) continue;
+    if (f.asset != null && f.asset === asset.id) return f;
     let score = fold(f.name) === exact ? 100 : fold(stemOf(f.name)) === stem ? 70 : soft && loose(stemOf(f.name)) === soft ? 45 : 0;
     if (!score) continue;
     if (score < 100) score += other === ext ? 8 : wants === kind ? 5 : 0;

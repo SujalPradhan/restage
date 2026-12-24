@@ -22,6 +22,13 @@ test('finds a file by name, letter case, copy suffix and new extension', () => {
   assert.equal(hit(asset('hero.png')), 'Hero.PNG'); assert.equal(hit(asset('Logo.png')), 'Logo copy 2.png'); assert.equal(hit(asset('photo.psd')), 'photo.jpg'); assert.equal(hit(asset('clip.mov', 'clip.mov', 'video')), 'clip.mp4');
   assert.equal(hit(asset('missing.png')), undefined); assert.equal(hit(asset('hero.wav', 'hero.wav', 'audio')), undefined);
 });
+test('a targeted replacement may change the name but must fit the media slot', () => {
+  const sound = asset('drive.m4a', 'drive.m4a', 'audio'), photo = asset('tower.jpg');
+  const wrong = { ...file('tower.jpg'), asset: sound.id }, right = { ...file('replacement.wav'), asset: sound.id };
+  assert.equal(findFile(sound, [wrong]), null);
+  assert.equal(findFile(photo, [{ ...right, asset: photo.id }]), null);
+  assert.equal(findFile(sound, [wrong, file('drive.m4a'), right]), right);
+});
 test('prefers the file from the same folder when names repeat', () => {
   const files = [file('(Footage)/Scene 1/photo.png'), file('(Footage)/Scene 2/photo.png')]; assert.equal(findFile(asset('photo.png', 'D:\\work\\Scene 2\\photo.png'), files), files[1]);
 });

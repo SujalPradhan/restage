@@ -125,6 +125,16 @@ for (const [file, app, words, w, h, seconds, sound] of [['product-launch.zip', '
 });
 
 describe('when it does not go to plan', () => {
+  test('relink six missing Premiere assets in one selection', async () => {
+    await fresh(); await page.upload(chooser, sample('product-launch.prproj')); await stage('result');
+    await page.click({ role: 'tab', name: /^Files, 6 files missing/ });
+    assert.equal(await page.eval("document.querySelectorAll('.asks input[multiple]').length"), 0);
+    const files = ['audio/drive.m4a', 'scenes/tower.jpg', 'scenes/night-city.jpg', 'scenes/skyline.jpg', 'products/headphones.png', 'products/watch.png'];
+    await page.upload({ css: 'input[aria-label^="Add several files"]' }, files.map(picturesOf)); await idle();
+    await page.click({ role: 'tab', name: /^Files/ }); assert.match(await text('#tab-body'), /Every file is here/);
+    assert.deepEqual(await page.eval(() => [...document.querySelectorAll('.asks.quiet .name')].map((e) => e.textContent).sort()), files.map((f) => path.basename(f)).sort());
+    clean();
+  });
   test('a wrong and a damaged file are explained, and the next one works', async () => {
     await fresh(); const bad = path.join(dir, 'notes.aep'), cut = path.join(dir, 'half.zip'); fs.writeFileSync(bad, 'hello'); fs.writeFileSync(cut, fs.readFileSync(sample('event-promo.zip')).subarray(0, 90_000));
     for (const f of [bad, cut]) { await page.upload(chooser, f); await stage('failed'); const said = await text('.sorry'); assert.match(said, /did not open/); assert.ok(said.length > 80); assert.doesNotMatch(said, /undefined|TypeError|\[object/); await shot(`30-${path.basename(f)}`); }

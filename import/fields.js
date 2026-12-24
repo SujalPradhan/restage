@@ -397,6 +397,7 @@ export function buildFields(scene, { main, controls = [], include = {}, labels =
     for (const g of found2) {
       const pick = g.names.filter(Boolean).filter((x) => !isGeneric(x) && !isFileNoise(x) && !/\b(?:control|render|pre ?comp|main comp|matte|placeholder|image|photo|text|media|footage)s?\b/i.test(x.replace(/[_-]+/g, ' '))).sort((a, b) => (SCENE.test(b.replace(/[_-]+/g, ' ')) ? 1 : 0) - (SCENE.test(a.replace(/[_-]+/g, ' ')) ? 1 : 0) || a.length - b.length)[0];
       g.label = found2.length === 1 ? null : g.lasting ? 'Throughout' : g.fields.every((f) => f.logo) ? 'Logo' : pick && tidyName(pick).length <= 28 ? tidyName(pick) : null;
+      if (!g.lasting && g.label && pick && g.label === tidyName(pick) && g.fields.some((f) => ![f.leaves[0]?.layer, ...(f.leaves[0]?.chain ?? []).map((c) => c.layer)].some((l) => l && (l.name === pick || scene.comps[l.comp]?.name === pick)))) g.label = found2.filter((x) => !x.lasting).length > 1 ? null : g.fields.every((f) => f.type === 'text') ? 'Main text' : g.fields.every((f) => f.type === 'image') ? 'Pictures' : 'Text and pictures';
       if (g.label) seenNames.set(g.label, (seenNames.get(g.label) ?? 0) + 1);
     }
     const flow = found2.filter((g) => !g.lasting), numbered = flow.length > 2 && flow.filter((g) => g.label && !/^logo$/i.test(g.label)).length < flow.length * 0.6;
@@ -468,7 +469,7 @@ export function buildFields(scene, { main, controls = [], include = {}, labels =
   const home = bestTime(content.flatMap((f) => f.leaves.map((leaf) => ({ leaf, weight: (f.type === 'text' ? 1 : 0.8) / f.leaves.length }))).concat([...sv.leaves.values()].filter((l) => l.samples.length && !l.matte).slice(0, 400).map((leaf) => ({ leaf, weight: 0.02 }))), sv.times);
   const palette = [...chosen, ...simple]; add('colours', 'Colours', palette, { time: palette.length ? home : 0 });
   const setGroups = [...new Set(settings.filter((f) => f.home).map((f) => f.home))]; for (const h of setGroups) { const list = settings.filter((f) => f.home === h), g = groups.find((x) => x.designer && x.label === tidyName(h)); if (g) g.fields.push(...list); else add(/^edit$/i.test(h) ? 'layout' : slug(h), /^edit$/i.test(h) ? 'Layout' : /\bon\b.{0,3}\boff\b/i.test(h) ? 'Show or hide' : tidyName(h), list, { time: home }); }
-  add('settings', 'Settings', settings.filter((f) => !f.home), { time: home }); add('extras', 'Textures and overlays', extras, { time: extras.length ? timeFor(extras) : 0 });
+  add('settings', 'Settings', settings.filter((f) => !f.home), { time: home }); for (const [gid, label, list] of [['unused', 'Hidden or tiny text', extras.filter((f) => f.type === 'text')], ['extras', 'Textures and overlays', extras.filter((f) => f.type !== 'text')]]) add(gid, label, list, { time: list.length ? timeFor(list) : 0 });
   const track = sound[0] ?? { type: 'audio', key: 'music', refs: [], leaves: [], value: '' }; track.label = 'Soundtrack'; const last = [track];
   if (found.bare) last.unshift({ type: 'image', key: 'backdrop', refs: [], leaves: [], value: '', label: 'Picture behind', backdrop: true });
   add('sound', found.bare ? 'Backdrop and sound' : 'Sound', last, { time: home });
