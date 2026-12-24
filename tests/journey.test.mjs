@@ -45,6 +45,15 @@ describe('lower third, start to finish', () => {
     const flat = await page.eval(() => [...document.querySelectorAll('.card canvas')].map((c) => { const o = document.createElement('canvas'); o.width = 32; o.height = 18; const x = o.getContext('2d'); x.drawImage(c, 0, 0, 32, 18); return new Set([...new Uint32Array(x.getImageData(0, 0, 32, 18).data.buffer)]).size; }));
     assert.equal(flat.length, list.length); flat.forEach((n, i) => assert.ok(n > 8, `card ${i} is blank`)); await shot('01-gallery'); clean();
   });
+  test('the homepage walkthrough plays on demand and stops on close', async () => {
+    await page.goto(home); await page.find(button('Watch demo'));
+    assert.equal(await page.eval("!!document.querySelector('video')"), false);
+    await page.click(button('Watch demo'));
+    await page.waitFor("document.querySelector('dialog video')?.currentTime > 0.2");
+    assert.ok(await page.eval(() => { const v = document.querySelector('dialog video'); return v.controls && !v.muted && v.currentSrc.endsWith('/docs/walkthrough.mp4'); }));
+    await page.press('Escape'); await page.waitFor("!document.querySelector('dialog')");
+    assert.equal(await page.eval('document.activeElement.textContent'), 'Watch demo'); clean();
+  });
   test('open and edit text', async () => {
     start = await openTemplate(t); await page.fill(box('Name'), NAME); await page.fill(box('Role'), ROLE); edited = await picture();
     assert.ok(distance(start, edited) > 0.5); assert.equal(await value(box('Name')), NAME); await shot('02-edited'); clean();

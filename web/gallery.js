@@ -1,7 +1,7 @@
 import { h, $, calm, icon } from './dom.js';
-import { wordmark, button, toast } from './ui.js';
+import { wordmark, button, sheet, toast } from './ui.js';
 import { glass } from './glass.js';
-import { instance } from './host.js';
+import { instance, ROOT } from './host.js';
 import { ambient } from './ambient.js';
 import { versions } from './store.js';
 import { dropAnywhere } from './import.js';
@@ -66,8 +66,14 @@ export function gallery(list, open, bring) {
     old.replaceChildren(h('h2', {}, 'Your versions'), h('ul', {}, saved.map((v) => h('li', {}, h('a', { href: `#/${v.templateId}/${v.id}` }, h('span', { class: 'saved-pic' }, v.thumb && h('img', { src: v.thumb, alt: '' })), h('span', {}, v.name))))));
   };
   showVersions([]);
+  const watch = () => {
+    const demo = sheet('Restage walkthrough', { cls: 'wide walkthrough' });
+    const video = h('video', { controls: true, playsInline: true, 'aria-label': 'Narrated Restage walkthrough', src: new URL('docs/walkthrough.mp4', ROOT).href });
+    demo.body.append(video);
+    video.play().catch(() => {});
+  };
   const el = h('div', { class: 'gallery' },
-    h('header', { class: 'bar' }, wordmark()),
+    h('header', { class: 'bar' }, wordmark(), button('Watch demo', { ic: 'play', kind: 'primary', 'aria-haspopup': 'dialog', onclick: watch })),
     h('div', { class: 'intro' }, h('h1', {}, 'Pick a template, or bring your own.')),
     h('ul', { class: 'cards' }, upload, cards.map((c) => c.el)),
     shelf, old);
