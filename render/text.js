@@ -1,6 +1,6 @@
 // Text layers: layout of point and box text with mixed styles, and per-character animators.
 import { bezier } from '../engine/core.js';
-import { clamp, finite, vec, css, rgba, hex, lerp, join, drift, random, multiply, mapRect, compose, RAD } from './math.js';
+import { clamp, finite, vec, css, rgba, hex, lerp, join, drift, random, multiply, mapRect, outward, compose, RAD } from './math.js';
 import { pointAt, lengthOf, clean } from './paths.js';
 
 const ruler = document.createElement('canvas').getContext('2d');
@@ -21,6 +21,8 @@ export function fontFor(style, fonts) {
 }
 
 const capital = (s, caps) => (caps ? s.toLocaleUpperCase() : s);
+// Fonts whose letters are built from overlapping parts, which must not show in outlined text.
+const OVERLAPPING = /^"?(Montserrat|Noto Sans)/;
 function dress(style, fonts) {
   const size = clamp(finite(style.size, 40), 0.1, 20000), f = fontFor(style, fonts), small = style.script ? 0.583 : 1;
   const px = size * small;
@@ -30,7 +32,7 @@ function dress(style, fonts) {
     lift: finite(style.baselineShift) + (style.script === 'super' ? size * 0.333 : style.script === 'sub' ? -size * 0.333 : 0),
     leading: style.leading === null || style.leading === undefined ? size * finite(style.autoLeading, 1.2) : finite(style.leading, size * 1.2),
     fill: style.fill, stroke: style.stroke && finite(style.strokeWidth) > 0 ? style.stroke : null, strokeWidth: finite(style.strokeWidth), strokeOver: style.strokeOver !== false,
-    caps: style.caps, justify: style.justify,
+    caps: style.caps, justify: style.justify, overlaps: OVERLAPPING.test(f.families),
   };
 }
 export function prepareContext(ctx, d, direction) {
@@ -113,7 +115,7 @@ function lay(doc, fonts, scale) {
     l.pieces = slice(l.from, to).map((p) => ({ ...p, text: capital(text.slice(p.from, p.to), p.d.caps) }));
     const look = l.pieces.length ? l.pieces.map((p) => p.d) : [looks.find((k) => l.from >= k.from && l.from <= k.to)?.d ?? looks[0].d];
     l.leading = Math.max(...look.map((d) => d.leading));
-    if (n === 0) y = box ? box[1] + Math.max(...look.map(topOf)) : 0; else y += l.leading + (l.first ? finite(doc.spaceBefore) + finite(doc.spaceAfter) : 0);
+    if (n === 0) y = finite(doc.shift) + (box ? box[1] + Math.max(...look.map(topOf)) : 0); else y += l.leading + (l.first ? finite(doc.spaceBefore) + finite(doc.spaceAfter) : 0);
     l.y = y;
     l.hidden = !!box && n > 0 && y > box[1] + box[3] + 1;
     if (l.hidden) hidden++;
@@ -262,7 +264,7 @@ export function pose(L, animators, get, t, extra, more) {
       k ??= [1, 1, 1];
       if (!k[0] && !k[1] && !k[2]) return;
       changed = true;
-      const st = states[n] ??= { pos: [0, 0, 0], anchor: [0, 0], scale: [1, 1], rotation: 0, tilt: [0, 0], skew: 0, skewAxis: 0, opacity: 1, track: 0, blur: 0, line: 0, grow: 0 };
+      const st = states[n] ??= { pos: [0, 0, 0], anchor: [0, 0], scale: [1, 1], rotation: 0, tilt: [0, 0], skew: 0, skewAxis: 0, opacity: 1, inside: 1, edge: 1, track: 0, blur: 0, line: 0, grow: 0 };
       if (p.position !== undefined) { const v = vec(p.position, [0, 0, 0]); for (let d = 0; d < 3; d++) st.pos[d] += v[d] * k[d]; }
       if (p.anchor !== undefined) { const v = vec(p.anchor, [0, 0]); st.anchor[0] += v[0] * k[0]; st.anchor[1] += v[1] * k[1]; }
       if (p.scale !== undefined) { const v = vec(p.scale, [100, 100]); st.scale[0] *= 1 + (v[0] / 100 - 1) * k[0]; st.scale[1] *= 1 + (v[1] / 100 - 1) * k[1]; }
@@ -271,7 +273,8 @@ export function pose(L, animators, get, t, extra, more) {
       if (p.rotationY !== undefined) st.tilt[1] += finite(p.rotationY) * k[0];
       if (p.skew !== undefined) { st.skew += finite(p.skew) * k[0]; st.skewAxis += finite(p.skewAxis) * k[0]; }
       if (p.opacity !== undefined) st.opacity *= clamp(1 + (finite(p.opacity, 100) / 100 - 1) * k[0]);
-      if (p.fillOpacity !== undefined) st.opacity *= clamp(1 + (finite(p.fillOpacity, 100) / 100 - 1) * k[0]);
+      if (p.fillOpacity !== undefined) st.inside *= clamp(1 + (finite(p.fillOpacity, 100) / 100 - 1) * k[0]);
+      if (p.strokeOpacity !== undefined) st.edge *= clamp(1 + (finite(p.strokeOpacity, 100) / 100 - 1) * k[0]);
       if (p.tracking !== undefined) st.track += finite(p.tracking) * u.d.sx * k[0] * u.count;
       if (p.lineSpacing !== undefined) st.line += vec(p.lineSpacing, [0, 0])[1] * k[0];
       if (p.blur !== undefined) st.blur = Math.max(st.blur, Math.max(...vec(p.blur, [0, 0])) * k[0]);
@@ -308,7 +311,7 @@ export function pose(L, animators, get, t, extra, more) {
     const span = spans[by === 'words' ? u.word : by === 'lines' ? u.line : 0], cx = (span ? (span[0] + span[1]) / 2 : u.x + u.w / 2) + (align[0] / 100) * u.w + dx, cy = u.y + dy + (align[1] / 100) * u.d.px;
     const far = st.pos[2] ? 1 / Math.max(0.05, 1 + st.pos[2] / 2666) : 1, scale = [st.scale[0] * far * Math.cos(st.tilt[1] * RAD) * 100, st.scale[1] * far * Math.cos(st.tilt[0] * RAD) * 100];
     const m = compose({ anchor: [cx + st.anchor[0], cy + st.anchor[1]], position: [cx + st.pos[0], cy + st.pos[1]], scale, rotation: st.rotation, skew: st.skew, skewAxis: st.skewAxis });
-    return [{ text, d: u.d, x: u.x + dx, y: u.y + dy, w: u.w, dir: u.dir, m, alpha: st.opacity, fill: st.fill, stroke: st.stroke, grow: st.grow, blur: st.blur }];
+    return [{ text, d: u.d, x: u.x + dx, y: u.y + dy, w: u.w, dir: u.dir, m, alpha: st.opacity, fill: st.fill, stroke: st.stroke, grow: st.grow, inside: st.inside, edge: st.edge, blur: st.blur }];
   });
 }
 function shiftChar(s, by) {
@@ -355,6 +358,22 @@ export function paintPanel(ctx, { rect: [x0, y0, x1, y1], color, opacity, radius
   ctx.globalAlpha = alpha;
 }
 
+// Outlines a letter and removes what lies inside it.
+let scratch;
+function outline(ctx, p, m, color, width) {
+  const k = measure(p.text, p.d, p.dir), r = outward(mapRect(m, [k.l - width * 2, -k.a - width * 2, k.r + width * 2, k.d + width * 2])), [x, y] = r, w = r[2] - x, h = r[3] - y;
+  if (!(w > 0 && h > 0) || w > 4096 || h > 4096) return false;
+  scratch ??= document.createElement('canvas').getContext('2d');
+  const s = scratch, { canvas } = s;
+  if (canvas.width < w || canvas.height < h) { canvas.width = Math.max(canvas.width, w); canvas.height = Math.max(canvas.height, h); } else { s.setTransform(1, 0, 0, 1, 0, 0); s.clearRect(0, 0, w, h); }
+  prepareContext(s, p.d, p.dir);
+  s.setTransform(m[0], m[1], m[2], m[3], m[4] - x, m[5] - y);
+  s.strokeStyle = color; s.lineWidth = width; s.lineJoin = 'miter'; s.miterLimit = 4; s.strokeText(p.text, 0, 0);
+  s.globalCompositeOperation = 'destination-out'; s.fillStyle = '#000'; s.fillText(p.text, 0, 0); s.globalCompositeOperation = 'source-over';
+  ctx.save(); ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.drawImage(canvas, 0, 0, w, h, x, y, w, h); ctx.restore();
+  return true;
+}
+
 export function paintText(ctx, pieces, base, tint, note) {
   let last = null, dir = null;
   const alpha = ctx.globalAlpha;
@@ -365,12 +384,12 @@ export function paintText(ctx, pieces, base, tint, note) {
     let m = p.m ? multiply(base, p.m) : base;
     m = multiply(m, [d.sx, 0, 0, d.sy, p.x, p.y - d.lift]);
     ctx.setTransform(...m);
-    ctx.globalAlpha = alpha * (p.alpha ?? 1);
+    const shown = alpha * (p.alpha ?? 1);
     const fill = tint ?? p.fill ?? d.fill, stroke = p.stroke ?? d.stroke, wide = Math.max(0, d.strokeWidth * (d.stroke || p.stroke ? 1 : 0) + (p.grow ?? 0));
     if (p.blur > 0.2) { if ('filter' in ctx) ctx.filter = `blur(${(p.blur * 0.3 * Math.hypot(m[0], m[1])).toFixed(2)}px)`; else note?.('text-blur', 'Blur on single letters is not drawn in this browser'); }
-    const line = () => { if (stroke && wide > 0) { ctx.strokeStyle = tint ?? css(stroke); ctx.lineWidth = wide; ctx.lineJoin = 'miter'; ctx.miterLimit = 4; ctx.setLineDash([]); ctx.strokeText(p.text, 0, 0); } };
+    const line = () => { if (stroke && wide > 0 && p.edge !== 0) { ctx.globalAlpha = shown * (p.edge ?? 1); if (d.overlaps && outline(ctx, p, m, tint ?? css(stroke), fill && p.inside !== 0 ? wide : wide * 1.6)) return; ctx.strokeStyle = tint ?? css(stroke); ctx.lineWidth = wide; ctx.lineJoin = 'miter'; ctx.miterLimit = 4; ctx.setLineDash([]); ctx.strokeText(p.text, 0, 0); } };
     if (!d.strokeOver) line();
-    if (fill) { ctx.fillStyle = tint ?? css(fill); ctx.fillText(p.text, 0, 0); }
+    if (fill && p.inside !== 0) { ctx.globalAlpha = shown * (p.inside ?? 1); ctx.fillStyle = tint ?? css(fill); ctx.fillText(p.text, 0, 0); }
     if (d.strokeOver) line();
     if (p.blur > 0.2 && 'filter' in ctx) ctx.filter = 'none';
   }

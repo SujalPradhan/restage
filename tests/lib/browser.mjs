@@ -54,7 +54,7 @@ export async function serve({ root = ROOT, prefix = '/restage/', mounts = {}, ru
       }
       res.writeHead(code, { 'cache-control': 'no-store', 'content-length': st.size ? to - from + 1 : 0, ...head });
       if (req.method === 'HEAD' || !st.size) return res.end();
-      fs.createReadStream(file, { start: from, end: to }).on('error', () => res.destroy()).pipe(res);
+      const out = fs.createReadStream(file, { start: from, end: to }); out.on('error', () => res.destroy()).pipe(res); res.on('close', () => out.destroy());
     } catch { missing.push(`${req.method} ${p}`); send(404, 'Not found'); }
   });
   await new Promise((r) => server.listen(0, '127.0.0.1', r));
@@ -112,7 +112,7 @@ export async function launch({ args = [], window = [1440, 900] } = {}) {
     const d = JSON.parse(m.data);
     if (d.id) { const p = pending.get(d.id); pending.delete(d.id); clearTimeout(p?.timer); d.error ? p?.no(new Error(`${p.method}: ${d.error.message}`)) : p?.ok(d.result); } else for (const h of handlers) h(d);
   };
-  ws.onclose = () => { for (const p of pending.values()) { clearTimeout(p.timer); p.no(new Error(`${p.method}: browser closed`)); } pending.clear(); };
+  const settle = ws.onclose = () => { for (const p of pending.values()) { clearTimeout(p.timer); p.no(new Error(`${p.method}: browser closed`)); } pending.clear(); };
   const send = (method, params = {}, sessionId, timeout = 60_000) => new Promise((ok, no) => {
     const n = ++id;
     const timer = setTimeout(() => { pending.delete(n); no(new Error(`${method} timed out after ${timeout} ms`)); }, timeout);
@@ -143,7 +143,7 @@ export async function launch({ args = [], window = [1440, 900] } = {}) {
       send('Browser.close').catch(() => {});
       await Promise.race([gone, sleep(3000)]);
       if (proc.exitCode === null) { proc.kill('SIGKILL'); await Promise.race([gone, sleep(3000)]); }
-      ws.close(); open.delete(self);
+      ws.close(); settle(); proc.stderr.destroy(); open.delete(self);
       for (let i = 0; i < 5; i++) { try { fs.rmSync(dir, { recursive: true, force: true }); break; } catch { await sleep(200); } }
       unlock();
     },

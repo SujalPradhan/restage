@@ -15,6 +15,19 @@ export function isDeep(comp, layer) {
   return deep.get(layer);
 }
 
+// Orientation takes the short way round between two keys.
+const unwound = new WeakMap();
+function nearest(p) {
+  if (!Array.isArray(p?.k) || p.k.length < 2) return p;
+  let r = unwound.get(p);
+  if (!r) {
+    let last = null;
+    const k = p.k.map((key) => { const v = Array.isArray(key.v) && last ? key.v.map((x, n) => x - 360 * Math.round((x - last[n]) / 360)) : key.v; last = v; return v === key.v ? key : { ...key, v }; });
+    unwound.set(p, r = { ...p, k });
+  }
+  return r;
+}
+
 export function createSpace(at) {
   const flat = new WeakMap(), solid = new WeakMap();
   const memo = (store, layer, t, make) => { let m = store.get(layer); if (!m) store.set(layer, m = new Map()); let v = m.get(t); if (!v) { if (m.size > 40) m.clear(); m.set(t, v = make()); } return v; };
@@ -32,7 +45,7 @@ export function createSpace(at) {
     const tf = layer.transform ?? {}, get = getter(comp, layer, t);
     return compose({ anchor: vec(get(tf.anchor), [0, 0]), position: vec(get(tf.position), [0, 0]), scale: vec(get(tf.scale), [100, 100]), rotation: finite(get(tf.rotation ?? tf.rotationZ)) + (layer.autoOrient === 'path' ? heading(comp, layer, t) : 0), skew: finite(get(tf.skew)), skewAxis: finite(get(tf.skewAxis)) });
   });
-  const turns = (get, tf) => { const o = vec(get(tf.orientation), [0, 0, 0]); return [[0, o[0]], [1, o[1]], [2, o[2]], [0, finite(get(tf.rotationX))], [1, finite(get(tf.rotationY))], [2, finite(get(tf.rotation ?? tf.rotationZ))]].filter((r) => r[1]).reduce((m, [axis, a]) => multiply4(m, turn4(axis, a)), shift4(0, 0, 0)); };
+  const turns = (get, tf) => { const o = vec(get(nearest(tf.orientation)), [0, 0, 0]); return [[0, o[0]], [1, o[1]], [2, o[2]], [0, finite(get(tf.rotationX))], [1, finite(get(tf.rotationY))], [2, finite(get(tf.rotation ?? tf.rotationZ))]].filter((r) => r[1]).reduce((m, [axis, a]) => multiply4(m, turn4(axis, a)), shift4(0, 0, 0)); };
   const own4 = (comp, layer, t) => (layer.threeD ? memo(solid, layer, t, () => {
     const tf = layer.transform ?? {}, get = getter(comp, layer, t), a = vec(get(tf.anchor), [0, 0, 0]), s = vec(get(tf.scale), [100, 100, 100]);
     let r = turns(get, tf);

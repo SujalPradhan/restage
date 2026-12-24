@@ -1,4 +1,6 @@
 // Pictures, picture sequences and video for the renderer. Video follows the clock while playing and is exact after `ready`.
+import { openMov } from '../import/mov/index.js';
+
 const LONGEST = 2560, PLAYERS = 12, WAIT = 4000;
 const pause = (ms) => new Promise((ok) => setTimeout(ok, ms));
 
@@ -19,9 +21,9 @@ export const sizeOf = (p) => [p.videoWidth || p.naturalWidth || p.width || 1, p.
 
 // media: { [asset id]: { blob, type, frames? } }. onFrame is called when a frame that was asked for has arrived.
 export function createFootage(assets, media, onFrame) {
-  const stills = new Map(), frames = new Map(), players = new Map(), broken = new Set();
+  const stills = new Map(), frames = new Map(), players = new Map(), films = new Map(), broken = new Set();
   let resting = null;
-  const typeOf = (id) => { const m = media?.[id]; return !m ? null : m.frames?.length ? 'sequence' : /^video\//.test(m.type || m.blob?.type || '') ? 'video' : 'still'; };
+  const typeOf = (id) => { const m = media?.[id]; return !m ? null : m.frames?.length ? 'sequence' : m.decoder === 'mov' ? 'film' : /^video\//.test(m.type || m.blob?.type || '') ? 'video' : 'still'; };
 
   function still(id) {
     if (!stills.has(id)) {
@@ -58,6 +60,20 @@ export function createFootage(assets, media, onFrame) {
     return p;
   }
   function drop(p) { p.video.pause(); p.video.removeAttribute('src'); p.video.load(); URL.revokeObjectURL(p.url); }
+  // Video the browser cannot play, decoded frame by frame.
+  function film(id) {
+    if (!films.has(id)) {
+      const e = { movie: null };
+      e.done = openMov(media[id].blob, { alpha: assets?.[id]?.alphaMode, onFrame }).catch(() => null).then((m) => { if (films.get(id) !== e) return m?.close(); if (!m) broken.add(id); e.movie = m; return onFrame?.(); });
+      films.set(id, e);
+    }
+    return films.get(id);
+  }
+  // Time in the file itself: a project may play footage at another rate and repeat it.
+  function filmTime(id, movie, time) {
+    const { fps, loop } = assets?.[id] ?? {}, k = fps && Math.abs(fps / movie.fps - 1) > 0.002 ? fps / movie.fps : 1, at = time * k;
+    return loop > 1 && at < loop * movie.duration - 1e-4 ? (at + 1e-4) % movie.duration : at;
+  }
   const limit = (p, time) => Math.min(Math.max(0, time), Math.max(0, (p.video.duration || 1e9) - 0.04));
   // Stops running videos soon after nobody asks for new frames.
   function settle() {
@@ -75,6 +91,7 @@ export function createFootage(assets, media, onFrame) {
       if (!type || broken.has(id)) return null;
       if (type === 'still') return still(id).picture;
       if (type === 'sequence') return sequence(id, time).picture;
+      if (type === 'film') { const { movie } = film(id); return movie?.peek(filmTime(id, movie, time), use, this.frozen) ?? null; }
       const p = player(id, use), { video } = p, now = performance.now(), want = limit(p, time), step = want - p.want, gap = (now - p.seen) / 1000;
       if (video.readyState < 1) { p.want = want; p.seen = now; return null; }
       if (this.frozen) return video.readyState >= 2 ? video : null;
@@ -95,6 +112,7 @@ export function createFootage(assets, media, onFrame) {
       if (!type || broken.has(id)) return;
       if (type === 'still') return still(id).done;
       if (type === 'sequence') return sequence(id, time).done;
+      if (type === 'film') { await film(id).done; const m = films.get(id)?.movie; if (m) await m.frameAt(filmTime(id, m, time), use); return; }
       const p = player(id, use);
       if (!(await Promise.race([p.loaded, pause(WAIT)]))) return;
       const want = limit(p, time) + 0.001, { video } = p;
@@ -110,8 +128,8 @@ export function createFootage(assets, media, onFrame) {
         p.want = limit(p, time);
       } finally { p.exact = false; }
     },
-    warm(ids) { return Promise.all(ids.map((id) => (typeOf(id) === 'still' ? still(id).done : typeOf(id) === 'video' ? Promise.race([player(id, '').loaded, pause(WAIT)]) : typeOf(id) === 'sequence' ? sequence(id, 0).done : null))); },
-    close() { clearTimeout(resting); for (const p of players.values()) drop(p); players.clear(); for (const e of [...stills.values(), ...frames.values()]) e.picture?.close?.(); stills.clear(); frames.clear(); },
+    warm(ids) { return Promise.all(ids.map((id) => (typeOf(id) === 'still' ? still(id).done : typeOf(id) === 'video' ? Promise.race([player(id, '').loaded, pause(WAIT)]) : typeOf(id) === 'sequence' ? sequence(id, 0).done : typeOf(id) === 'film' ? film(id).done : null))); },
+    close() { clearTimeout(resting); for (const p of players.values()) drop(p); players.clear(); for (const e of films.values()) e.movie?.close(); films.clear(); for (const e of [...stills.values(), ...frames.values()]) e.picture?.close?.(); stills.clear(); frames.clear(); },
   };
 }
 

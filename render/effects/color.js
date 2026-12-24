@@ -7,8 +7,12 @@ const recolor = (b, env, code, uniforms, declare = '') => env.run(b, [{ body: `$
 
 register('ADBE Fill', {
   tint: (p) => (p.share(['0005', 'Opacity'], 1, 1) > 0.999 && !p.flag('0006') ? p.color(['0002', 'Color'], '#ff0000') : null),
-  idle: (p) => p.share(['0005', 'Opacity'], 1, 1) <= 0,
-  draw: (b, p) => paint(b, p, p.color(['0002', 'Color'], '#ff0000'), p.share(['0005', 'Opacity'], 1, 1)),
+  // The strength of the colour is the strength of the whole layer.
+  draw(b, p) {
+    paint(b, p, p.color(['0002', 'Color'], '#ff0000'), 1);
+    const { ctx } = b; ctx.save(); ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.globalCompositeOperation = 'destination-in'; ctx.globalAlpha = p.share(['0005', 'Opacity'], 1, 1); ctx.fillRect(0, 0, b.w, b.h); ctx.restore();
+    return b;
+  },
 });
 register('ADBE Tint', {
   idle: (p) => p.share(['0003', 'Amount to Tint'], 100, 100) <= 0,

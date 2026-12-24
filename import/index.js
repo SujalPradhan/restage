@@ -127,8 +127,8 @@ function usedFonts(scene, comps) {
 
 const NEEDS = { video: 'video', sequence: 'pictures', audio: 'sound', image: 'picture', psd: 'picture', ai: 'picture' };
 // Fields, fonts, presets and the report, worked out from what has been read so far.
-async function assemble(state, step) {
-  const { scene, media, supplied, blocked = [] } = state, main = scene.comps[state.main] ? state.main : pickMain(scene, state.hint);
+async function assemble(state, step, inspect) {
+  const { scene, media, supplied, blocked = [] } = state, main = scene.comps[state.main] ? state.main : pickMain(scene, state.hint, state.file);
   if (!main || !scene.comps[main]) throw new ImportError('This project holds no composition to show.', { code: 'no-comps', hint: 'It may only be a set of clips. Make a composition or sequence, save, and try again.' });
   step?.('fields', 'run'); await yieldNow();
   const controls = readControls(state.definition, scene), built = buildFields(scene, { main, controls, include: state.include, labels: state.labels, id: state.id, name: state.name, app: APPS[state.kind], file: state.file }), { manifest, fields } = built;
@@ -136,6 +136,7 @@ async function assemble(state, step) {
   const bits = [[editable.text, 'text'], [editable.image, 'picture'], [editable.color, 'colour'], [editable.number + editable.toggle, 'setting']].filter(([n]) => n).map(([n, w]) => count(n, w));
   step?.('fields', bits.length ? 'done' : 'warn', bits.join(', ') || 'Nothing to edit was found in this composition');
 
+  await inspect?.('fields', { scene, manifest, report: { fields } });
   const inUse = reachable(scene, main), assets = new Set(); for (const id of inUse) for (const l of scene.comps[id].layers) if (l.asset && l.enabled !== false) assets.add(l.asset);
   const drawn = new Set([...built.found.survey.leaves.values()].map((l) => l.layer.asset).concat([...built.found.survey.audio.values()].map((a) => a.layer.asset)));
   const needs = [...assets].map((id) => scene.assets?.[id]).filter((a) => a && NEEDS[a.kind] && !media[a.id] && drawn.has(a.id)).map((a) => { const b = blocked.find((x) => x.asset === a.id), slot = manifest.slots.find((s) => s.target?.asset === a.id && (s.type === 'image' || s.type === 'audio')), uses = [...inUse].reduce((n, c) => n + scene.comps[c].layers.filter((l) => l.asset === a.id).length, 0);
@@ -143,15 +144,17 @@ async function assemble(state, step) {
 
   const have = [...assets].filter((id) => media[id]).length, want = [...assets].filter((id) => NEEDS[scene.assets?.[id]?.kind]).length;
   step?.('media', needs.length ? 'warn' : 'done', !want ? 'No media files needed' : needs.length ? `${have} of ${count(want, 'file')} found, ${needs.length} missing` : `${count(want, 'file')} found`);
+  await inspect?.('media', { media, report: { needs } });
   step?.('fonts', 'run'); const fonts = await resolveFonts(usedFonts(scene, inUse), supplied, state.fontOptions), list = Object.entries(fonts).map(([postscript, f]) => ({ postscript, family: f.family, style: f.style, status: f.status, use: f.status === 'supplied' || f.status === 'local' ? f.family : f.use, message: f.note })), swapped = list.filter((f) => f.status === 'substitute');
   step?.('fonts', swapped.length ? 'warn' : 'done', !list.length ? 'No text, no fonts' : swapped.length ? `${count(list.length, 'font')}, ${swapped.length} swapped for a close match` : `${count(list.length, 'font')}, all available`);
+  await inspect?.('fonts', { report: { fonts: list } });
   Object.assign(manifest.source, { fonts: list.map((f) => `${f.family} ${f.style}`.trim()), substitutions: swapped.map((f) => ({ from: `${f.family} ${f.style}`.trim(), to: f.use, reason: 'The font is not on this computer.' })), title: state.name });
 
   const issues = groupIssues((scene.issues ?? []).filter((i) => !i.comp || inUse.has(i.comp)));
   if (built.notes.length) issues.push({ level: 'info', code: 'computed-text', count: built.notes.length, message: `${count(built.notes.length, 'text')} ${built.notes.length === 1 ? 'is' : 'are'} worked out by the project itself, like a counter, so ${built.notes.length === 1 ? 'it has' : 'they have'} no box to type in.` });
   if (built.dead.length) issues.push({ level: 'info', code: 'idle-control', count: built.dead.length, message: `${count(built.dead.length, 'control')} the designer listed ${built.dead.length === 1 ? 'does' : 'do'} not change anything in view, so ${built.dead.length === 1 ? 'it is' : 'they are'} left out: ${built.dead.slice(0, 4).map((d) => tidyName(d.name)).join(', ')}${built.dead.length > 4 ? ' and more' : ''}.` });
   manifest.source.notes = [...issues.filter((i) => i.level !== 'info').slice(0, 8).map((i) => i.message), `The ${manifest.native === 'original' ? 'original' : { '16x9': 'landscape', '1x1': 'square', '9x16': 'vertical' }[manifest.native]} shape is the designer's. Other shapes keep the whole picture and fill the rest with a soft blur of it.`];
-  const presets = buildPresets(manifest, state.library), order = rankComps(scene, state.hint);
+  const presets = buildPresets(manifest, state.library), order = rankComps(scene, state.hint, state.file);
   return {
     id: state.id, name: state.name, app: APPS[state.kind], file: state.file, size: state.size, at: state.at, scene: scene.main === main ? scene : { ...scene, main }, manifest, presets, media: state.media, fonts, thumb: state.thumb ?? null,
     report: { steps: [], stats: state.stats, comps: order.filter((o) => !scene.comps[o.id].wrapper).map((o) => { const c = scene.comps[o.id]; return { id: c.id, name: c.name, width: c.width, height: c.height, fps: c.fps, duration: c.duration, layers: c.layers.length, root: o.root, ...(o.id === main && { main: true }) }; }), editable, fields, needs, fonts: list, issues, choices: state.choices },
@@ -166,14 +169,44 @@ function stepper(onStep) {
   return { steps, say, fail: (message) => { const s = steps.findLast((x) => x.state === 'run'); if (s) say(s.id, 'fail', message); } };
 }
 
-function inWorker(files, { onStep, signal, ...options }) {
+// What a stage found, as rows to read. `from` is what the import holds at that point, or a finished package.
+export function inspectStage(id, { file, size, app, scene, report, media, manifest }) {
+  const sec = (n) => (Number.isFinite(n) ? `${Number(n.toFixed(2))} s` : '');
+  if (id === 'open') return { rows: [['File', file], ['Made with', { MOGRT: 'Motion graphics template' }[app] ?? app], ['Size', size > 1e6 ? `${(size / 1048576).toFixed(1)} MB` : `${Math.max(1, Math.round(size / 1024)).toLocaleString('en')} KB`]] };
+  if (id === 'read') return { rows: Object.values(scene.comps).sort((a, b) => Number(b.id === scene.main) - Number(a.id === scene.main)).map((c) => [c.name, `${c.width} x ${c.height}`, sec(c.duration), count(c.layers.length, 'layer')]) };
+  if (id === 'layers') return { rows: Object.values(scene.comps).flatMap((c) => c.layers.map((l) => [l.name || l.type, c.name])), scene };
+  if (id === 'fields') {
+    const slots = new Map(manifest.slots.map((s) => [s.id, s])), names = new Map(Object.values(scene.comps).map((c) => [c.id, new Map(c.layers.map((l, i) => [l.id, `${i + 1}. ${l.name || l.type}`]))]));
+    return { rows: report.fields.filter((f) => f.included).map((f) => {
+      const from = [...new Set((slots.get(f.id)?.target?.refs ?? []).map((r) => names.get(r.comp)?.get(r.layer) && [names.get(r.comp).get(r.layer), scene.comps[r.comp].name].join('\0')).filter(Boolean))].map((x) => x.split('\0'));
+      return [from[0]?.[0] ?? (f.published ? 'Published control' : f.group), from.length > 1 ? `and ${from.length - 1} more` : from[0]?.[1] ?? '', f.label, f.type, mediaName(f.default, scene) ?? ''];
+    }) };
+  }
+  if (id === 'media') return { rows: [...report.needs.map((n) => [n.file, n.kind, false, null]), ...Object.entries(media).map(([key, m]) => [m.name, key === 'preview' ? 'The designer\'s own video' : (m.type || 'file').split('/')[0], true, /^image\//.test(m.type ?? '') ? m.blob : null])] };
+  if (id === 'fonts') return { rows: report.fonts.map((f) => [f.postscript, f.use, f.status !== 'substitute']) };
+  return { rows: [] };
+}
+
+function mediaName(value, scene) {
+  if (typeof value === 'string' && value.startsWith('media:')) return scene.assets?.[value.slice(6)]?.file;
+  return String(value ?? '');
+}
+
+function inWorker(files, { onStep, onInspect, signal, ...options }) {
   return new Promise((ok, no) => {
     const w = new Worker(new URL('./worker.js', import.meta.url), { type: 'module' }), end = (f, v) => { signal?.removeEventListener('abort', stop); w.terminate(); f(v); };
     const stop = () => end(no, signal.reason ?? new DOMException('Stopped', 'AbortError'));
     if (signal?.aborted) return stop(); signal?.addEventListener('abort', stop);
-    w.onmessage = ({ data }) => { if (data.type === 'step') onStep?.(data.step); else if (data.type === 'done') end(ok, data.pkg); else end(no, data.known ? new ImportError(data.message, data) : damaged('This file')); };
+    w.onmessage = async ({ data }) => {
+      if (data.type === 'inspect') {
+        try { await onInspect(data.id, data.found); if (!signal?.aborted) w.postMessage({ type: 'resume' }); }
+        catch (e) { end(no, e); }
+      } else if (data.type === 'step') onStep?.(data.step);
+      else if (data.type === 'done') end(ok, data.pkg);
+      else end(no, data.known ? new ImportError(data.message, data) : damaged('This file'));
+    };
     w.onerror = (e) => { e.preventDefault?.(); end(no, Object.assign(new Error('worker'), { worker: true })); };
-    w.postMessage({ files: files.map((f) => ({ name: f.name, path: f.path || f.webkitRelativePath || f.name, blob: dataOf(f) })), options });
+    w.postMessage({ inspect: !!onInspect, files: files.map((f) => ({ name: f.name, path: f.path || f.webkitRelativePath || f.name, blob: dataOf(f) })), options });
   });
 }
 
@@ -181,7 +214,10 @@ function inWorker(files, { onStep, signal, ...options }) {
 // options: { onStep, main, choose (path of another project in the drop), signal, worker: false }.
 export async function importProject(files, options = {}) {
   const { onStep, main, choose, signal, worker = true, id = `import-${crypto.randomUUID()}`, fontOptions } = options;
-  if (worker && typeof document !== 'undefined' && typeof Worker !== 'undefined') try { return await inWorker([...files], { onStep, main, choose, signal, id }); } catch (e) { if (!e?.worker) throw e; }
+  if (worker && typeof document !== 'undefined' && typeof Worker !== 'undefined') try { return await inWorker([...files], { onStep, onInspect: options.onInspect, main, choose, signal, id }); } catch (e) { if (!e?.worker) throw e; }
+  const inspect = options.onInspect && (async (id, source) => {
+    await options.onInspect(id, inspectStage(id, source)); signal?.throwIfAborted();
+  });
   const { steps, say, fail } = stepper(onStep), stop = () => signal?.throwIfAborted();
   try {
     say('open', 'run'); await yieldNow();
@@ -190,19 +226,23 @@ export async function importProject(files, options = {}) {
     const others = [found.media.length && count(found.media.length, 'media file'), found.fonts.length && count(found.fonts.length, 'font')].filter(Boolean);
     say('open', 'done', [`${APPS[file.kind] === 'MOGRT' ? 'Motion Graphics Template' : `${APPS[file.kind]} project`}`, ...others].join(', ')); stop();
 
+    await inspect?.('open', { file: file.name, app: APPS[file.kind], size: file.size });
     say('read', 'run'); await yieldNow();
     const { scene, definition, extra, thumb } = await guard(`"${file.name}"`, () => readProject(file, (s) => { if (typeof s === 'string') onStep?.({ id: 'read', state: 'run', label: LABELS.read, detail: s, ms: 0 }); }));
     if (!scene || !Object.keys(scene.comps ?? {}).length) throw new ImportError('This project holds no composition to show.', { code: 'no-comps', hint: 'It may only be a set of clips. Make a composition or sequence, save, and try again.' });
+    if (!Object.values(scene.comps).some((c) => c.layers.length)) throw scene.issues?.some((i) => i.code === 'damaged') ? damaged(`"${file.name}"`) : new ImportError('The compositions in this project are empty.', { code: 'no-layers', hint: 'Add something to a composition or sequence, save, and try again.' });
     say('read', 'done', [scene.app, scene.appVersion].filter(Boolean).join(' ')); stop();
+    await inspect?.('read', { scene });
     say('layers', 'run'); await yieldNow(); const stats = countScene(scene); say('layers', 'done', `${count(stats.comps, 'composition')}, ${count(stats.layers, 'layer')}`); stop();
 
+    await inspect?.('layers', { scene });
     const name = plain(definition?.capsuleName || stemOf(file.name)).replace(/[_]+/g, ' ') || 'Imported video', info = definition?.sourceInfoLocalized, hint = info ? (info.en_US ?? Object.values(info)[0])?.name : undefined;
     const state = { id, kind: file.kind, name, file: file.name, size: file.size, at: Date.now(), scene, definition: definition && { clientControls: definition.clientControls, capsuleName: definition.capsuleName }, hint, main, media: {}, stats, choices, thumb, fontOptions, library: await loadLibrary() };
     const pool = [...found.media, ...extra.media]; say('media', 'run'); await yieldNow();
     const matched = await guard('The media', () => matchMedia(Object.values(scene.assets ?? {}), pool, { signal })); state.media = matched.media; state.blocked = matched.blocked; stop();
     state.supplied = await readFonts([...found.fonts, ...extra.fonts]); stop();
     const preview = previewOf(matched.unused, file, ranked); if (preview) { const p = await inspectMedia(await preview.blob(), preview.name).catch(() => ({})); if (p.ok && p.kind === 'video') state.media.preview = { blob: p.blob, name: preview.name, type: p.type, width: p.width, height: p.height, duration: p.duration }; }
-    const pkg = await guard(`"${file.name}"`, () => assemble(state, say)); stop();
+    const pkg = await guard(`"${file.name}"`, () => assemble(state, say, inspect)); stop();
     say('preview', 'done', state.media.preview ? 'The designer\'s own video is here to compare with' : 'Ready to play'); pkg.report.steps = steps; return pkg;
   } catch (e) { const known = e instanceof ImportError || e?.name === 'AbortError' ? e : damaged('This file'); if (known !== e) known.cause = e; fail(known.message); throw known; }
 }

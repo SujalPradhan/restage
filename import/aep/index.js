@@ -17,7 +17,7 @@ function asset(item) {
   if (item.width && item.height) { out.width = item.width; out.height = item.height; }
   if (item.duration) { out.duration = round(item.duration); if (item.fps) out.fps = round(item.fps); }
   if (s.par && s.par !== 1) out.par = round(s.par);
-  if (s.alpha && out.kind !== 'audio') out.alpha = true;
+  if (s.alpha && out.kind !== 'audio') { out.alpha = true; if (s.alphaMode && out.kind !== 'image') out.alphaMode = s.alphaMode; }
   if (s.sound && out.kind !== 'audio') out.sound = true;
   if (s.part) out.part = s.part;
   if (s.loop > 1) out.loop = s.loop;

@@ -26,20 +26,23 @@ export const sourceTime = (layer, t, get) => (layer.remap !== undefined ? finite
 
 // Effects whose result depends on nothing but the layer and their own values.
 const STEADY = /^(ADBE (Gaussian Blur( 2)?|Fast Blur|Box Blur2|Camera Lens Blur|Motion Blur|Radial Blur|Fill|Tint|Tritone|Invert|CurvesCustom|(Pro|Easy) Levels2?|HUE SATURATION|Geometry2?|Offset|Turbulent (Noise )?Displace|Twirl|Bulge|Spherize|Ramp|4ColorGradient|Drop Shadow|Glo2|Glow|(Simple|Matte) Choker|Roughen Edges|Mosaic|Fractal Noise|Cell Pattern)|CC (Slant|RepeTile|Radial (Fast )?Blur))$/;
-const fixed = (v, depth = 0) => {
-  if (!v || typeof v !== 'object') return true;
-  if (depth > 40 || Array.isArray(v.k) || v.expr !== undefined || /^wiggl/.test(v.type)) return false;
-  return Object.values(v).every((x) => fixed(x, depth + 1));
-};
-const plainLayer = new WeakMap();
-// Whether a layer with effects looks the same at every moment.
-function steady(comp, layer) {
-  let r = plainLayer.get(layer);
+// The parts of a value that change over time, or null when it cannot be told from them how it looks.
+function moving(v, out = [], depth = 0) {
+  if (!out || !v || typeof v !== 'object') return out;
+  if (depth > 40 || out.length > 300 || /^wiggl/.test(v.type)) return null;
+  if (Array.isArray(v.k) || v.expr !== undefined) { if (v.k?.length !== 1 || v.expr !== undefined) out.push(v); return out; }
+  for (const x of Object.values(v)) if (!(out = moving(x, out, depth + 1))) return null;
+  return out;
+}
+const letters = (text) => (text?.animators ?? []).some((a) => (a.selectors ?? []).some((s) => s?.type === 'expression' || s?.amount?.expr !== undefined));
+const looks = new WeakMap();
+// What decides the look of a layer before it is placed, or null when more than its own values do.
+function lookOf(layer) {
+  let r = looks.get(layer);
   if (r === undefined) {
     const effects = (layer.effects ?? []).filter((e) => e.enabled !== false && !CONTROL.test(e.match));
-    r = /^(shape|solid|text)$/.test(layer.type) && !!(effects.length || layer.styles?.length || layer.masks?.length) && effects.every((e) => STEADY.test(e.match)) && !layer.autoOrient && [layer.shapes, layer.text, layer.masks, layer.styles, effects].every((v) => fixed(v));
-    for (let l = layer, n = 0; r && l && n < 60; n++, l = l.parent === undefined || l.parent === null ? null : layerOf(comp, l.parent)) r = !l.threeD && fixed(l.transform);
-    plainLayer.set(layer, r);
+    r = /^(shape|solid|text|comp|null|camera)$/.test(layer.type) && !layer.autoOrient && !letters(layer.text) && effects.every((e) => STEADY.test(e.match)) ? moving([layer.shapes, layer.text, layer.masks, layer.styles, effects, layer.remap, layer.camera, layer.fillOpacity]) : null;
+    looks.set(layer, r);
   }
   return r;
 }
@@ -62,7 +65,7 @@ export function factsOf(comp) {
   return f;
 }
 
-export function createCompositor({ scene, at, fonts, footage, pictures, pool, gl, blur, fit, note, texts, hidden }) {
+export function createCompositor({ scene, at, fonts, footage, pictures, pool, gl, blur, fit, note, texts, hidden, shown }) {
   const space = createSpace(at), kept = new Map();
   let held = 0;
   const drop = (layer) => { const k = kept.get(layer); if (k?.b) { held -= k.b.canvas.width * k.b.canvas.height; pool.give(k.b); } kept.delete(layer); };
@@ -77,6 +80,24 @@ export function createCompositor({ scene, at, fonts, footage, pictures, pool, gl
     if (held + size <= ROOM) { old.b = b; held += size; }
     return b;
   }
+  // The state of a layer at a moment in words: equal states look the same. Null when there is no telling, or when keeping it would not pay.
+  function stateOf(comp, layer, t, inside = false, depth = 0) {
+    const own = lookOf(layer);
+    if (!own || depth > 6) return null;
+    if (!inside && !layer.effects?.length && !layer.styles?.length && !layer.masks?.length) return null;
+    const values = (list) => list.map((p) => JSON.stringify(at(p, t, comp, layer))).join(';');
+    let out = values(own);
+    if (inside) { const way = moving(layer.transform); if (!way || (layer.motionBlur && comp.shutter)) return null; out += `/${values(way)}`; }
+    if (layer.type === 'comp') {
+      const inner = scene.comps[layer.comp];
+      if (!inner || pictures?.comps.has(inner.id)) return inner ? 'picture' : null;
+      // Seen through the camera around it, its look changes with that camera.
+      if (layer.collapse && factsOf(inner).deep) return null;
+      const time = clamp(sourceTime(layer, t, getter(comp, layer, t)), -HUGE, layer.remap === undefined ? HUGE : inner.duration - 0.5 / (inner.fps || 25));
+      for (const l of inner.layers) { if (l.type === 'audio' || (!on(l, time) && !inner.layers.some((o) => o.parent === l.id))) continue; const s = stateOf(inner, l, time, true, depth + 1); if (s === null || out.length > 20000) return null; out += `|${l.id}${on(l, time) ? '' : '-'}:${s}`; }
+    }
+    return out;
+  }
   const getter = (comp, layer, t) => (p) => at(p, t, comp, layer);
   const noteFor = (comp, layer) => (code, message) => note(code, message, comp, layer);
 
@@ -84,7 +105,7 @@ export function createCompositor({ scene, at, fonts, footage, pictures, pool, gl
   function textPieces(comp, layer, t, get) {
     const doc = get(layer.text.doc);
     if (!doc || typeof doc !== 'object' || !String(doc.text ?? '').length) return null;
-    const L = layout(doc, fonts, fit?.(comp, layer) ?? 1, layer.text.doc?.expr !== undefined), { path, animators, more } = layer.text;
+    const edit = fit?.(comp, layer), L = layout(edit?.dress(doc) ?? doc, fonts, edit?.scale ?? 1, layer.text.doc?.expr !== undefined), { path, animators, more } = layer.text;
     const mask = path?.mask !== undefined && path?.mask !== null && layer.masks?.find((m, n) => m.id === path.mask || n + 1 === path.mask);
     if (mask) { const pieces = follow(L, path, get(mask.path), get); if (pieces) { if (animators?.length) note('text-path', 'Letter animation on a curved text line is not drawn', comp, layer); return pieces; } }
     const letter = (s, index, total, before) => texts?.(s.amount, t, comp, layer, { textIndex: index, textTotal: total, selectorValue: before.map((x) => x * 100) });
@@ -116,7 +137,8 @@ export function createCompositor({ scene, at, fonts, footage, pictures, pool, gl
         if (picture) return picturedBox(picture, w, h);
         if (has) return null;
         // Only a missing file that would have shown as a picture gets a stand-in.
-        if (stage.decor || asset?.kind === 'sequence' || (asset?.kind === 'video' && asset.alpha) || decorates(comp, layer)) { note('missing-overlay', 'A missing overlay file is left out', comp, layer); return null; }
+        const matte = layer.matte && layerOf(comp, layer.matte.layer);
+        if (stage.decor || (matte && absent(matte)) || asset?.kind === 'sequence' || (asset?.kind === 'video' && asset.alpha) || decorates(comp, layer)) { note('missing-overlay', 'A missing overlay file is left out', comp, layer); return null; }
         note('missing-media', 'A missing file is shown as a labelled box', comp, layer);
         return { rect: [0, 0, w, h], draw(T, m) { T.ctx.setTransform(...m); placeholder(T.ctx, w, h, asset?.file || asset?.name || layer.name); } };
       }
@@ -267,7 +289,7 @@ export function createCompositor({ scene, at, fonts, footage, pictures, pool, gl
     }
     return out;
   }
-  const fault = (err, comp, layer) => (globalThis.DEBUG_RENDER && console.error(err?.stack), 0) || note('fault', `Part of a layer could not be drawn (${String(err?.message ?? err).slice(0, 120)})`, comp, layer);
+  const fault = (err, comp, layer) => note('fault', `Part of a layer could not be drawn (${String(err?.message ?? err).slice(0, 120)})`, comp, layer);
   function areasOf(fx, rect, env) {
     let r = rect, far = 0, whole = false;
     const before = [];
@@ -365,7 +387,8 @@ export function createCompositor({ scene, at, fonts, footage, pictures, pool, gl
       if (b && styles) { const r = applyStyles(b, styles, get, { ...env, note: noteFor(comp, layer), run: (from, passes) => { const o = pool.like(from); if (gl.run(from, o, passes)) return o; pool.give(o); return null; } }); if (r && r !== b) { pool.give(b); b = r; } }
       return b;
     };
-    let b = steady(comp, layer) ? keep(layer, [...region, s, tint, frame, C].join(), t, finished) : finished();
+    const state = stage.world ? null : stateOf(comp, layer, t);
+    let b = state !== null ? keep(layer, [...region, s, tint, frame, C, state, layer.type === 'comp' ? shown?.turn : 0].join(), t, finished) : finished();
     if (!b) return;
     const done = () => { if (kept.get(layer)?.b !== b) pool.give(b); };
     if (soft) { const r = blur(b, soft, soft, false); if (r) { done(); b = r; } }
@@ -523,7 +546,7 @@ export function createCompositor({ scene, at, fonts, footage, pictures, pool, gl
     // An adjustment layer that holds time holds it for everything below.
     let held = null;
     if (f.slow.length) { let now = t; held = new Map(); for (const l of [...f.drawn].reverse()) { held.set(l, now); if (f.slow.includes(l) && on(l, now)) for (const e of effectsOf(l)) { const d = find(e.match); if (d?.time) now = finite(d.time(reader(e, getter(comp, l, now), () => null), now), now); } } }
-    const list = f.deep || stage.world ? sorted(st, f.drawn, t) : f.drawn;
+    const drawn = shown?.ids && shown.comp === comp.id ? f.drawn.filter((l) => shown.ids.has(l.id)) : f.drawn, list = f.deep || stage.world ? sorted(st, drawn, t) : drawn;
     for (const layer of list) {
       const now = held?.get(layer) ?? t;
       try { if (layer.type === 'adjustment') adjust(T, st, layer, now); else drawLayer(T, now === t ? st : { ...st, lens: st.world ? st.lens : null }, layer, now); } catch (err) { fault(err, comp, layer); T.ctx.globalAlpha = 1; T.ctx.globalCompositeOperation = 'source-over'; }

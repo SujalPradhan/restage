@@ -11,7 +11,7 @@ import { createPool, into } from './buffers.js';
 import { createGL } from './gl.js';
 import { createBlur } from './blur.js';
 import { createFootage, cover } from './footage.js';
-import { createCompositor, sourceTime } from './compositor.js';
+import { createCompositor, factsOf, sourceTime } from './compositor.js';
 import { layout, pose, boundsOfPose } from './text.js';
 import { layerOf } from './space.js';
 import { finite, join, luminance, mapRect, multiply, overlap, empty, outward } from './math.js';
@@ -19,6 +19,20 @@ import { finite, join, luminance, mapRect, multiply, overlap, empty, outward } f
 const pool = createPool(), gl = createGL();
 const SMALLEST = 0.35, SAFE = 0.03;
 const textKey = (comp, layer) => `${comp}/${layer}`;
+
+const brokenBy = (doc) => /[\n\u0003]/.test(String(doc.text ?? ''));
+// Puts the words of one line on at most `rows` lines of similar width: as few as fit in `most`, or all of them.
+function balance(doc, rows, most, widthOf) {
+  const text = String(doc.text), words = [...text.matchAll(/\S+/g)].slice(0, 400).map((m) => ({ from: m.index, w: widthOf({ ...doc, text: m[0], runs: undefined, box: undefined }) }));
+  if (words.length < 2) return text;
+  const gap = Math.max(0, (widthOf({ ...doc, box: undefined }) - words.reduce((s, x) => s + x.w, 0)) / (words.length - 1));
+  const breaks = (limit) => { const at = []; let w = 0; words.forEach((x, n) => { if (n && w + gap + x.w > limit) { at.push(x.from); w = x.w; } else w += (n ? gap : 0) + x.w; }); return at; };
+  let n = breaks(most).length + 1; if (n > rows) n = rows;
+  let low = Math.max(...words.map((x) => x.w)), high = words.reduce((s, x) => s + x.w + gap, 0);
+  for (let i = 0; i < 24; i++) { const mid = (low + high) / 2; if (breaks(mid).length < n) high = mid; else low = mid; }
+  const cut = new Set(breaks(high).map((from) => from - 1));
+  return text.split('').map((c, i) => (cut.has(i) ? '\n' : c)).join('');
+}
 
 export function createScene(pkg, { fonts = pkg.fonts, media = pkg.media } = {}) {
   const original = pkg.scene, manifest = pkg.manifest, main = manifest.comp ?? original.main, start = finite(manifest.start);
@@ -28,31 +42,46 @@ export function createScene(pkg, { fonts = pkg.fonts, media = pkg.media } = {}) 
     if (told.has(key) || skipped.length >= 500) return;
     told.add(key); skipped.push({ level: code === 'fault' || code === 'missing-media' ? 'missing' : 'approx', code, message, ...(comp && { comp: comp.id }), ...(layer && { layer: layer.id }) });
   };
-  const blur = createBlur(pool, gl, note);
+  const blur = createBlur(pool, gl, note), shown = { comp: main, ids: null, turn: 0 };
 
   function build(scene, pictures) {
     const hidden = new Set(), fits = new Map();
     let C, ex;
     const express = (p, t, comp, layer, letter) => { const v = ex.value(p, t, comp, layer, letter); return v === undefined ? storedAt(p, t) : v; };
     const at = createEvaluator(express);
-    // Words that were changed shrink until they stay in the picture, or in their box.
+    // Words that were changed take the line count of the original, then shrink until they stay in the picture, or in their box.
     const fit = (comp, layer) => {
-      if (scene === original) return 1;
-      if (!fits.has(layer)) fits.set(layer, 1) && fits.set(layer, fitOf(comp, layer));
+      if (scene === original) return null;
+      if (!fits.has(layer)) fits.set(layer, null) && fits.set(layer, fitOf(comp, layer));
       return fits.get(layer);
     };
     function fitOf(comp, layer) {
       const old = original.comps[comp.id] && layerOf(original.comps[comp.id], layer.id);
-      if (!old?.text || old.text === layer.text) return 1;
+      if (!old?.text || old.text === layer.text) return null;
       const t = (layer.in + Math.min(layer.out, layer.in + comp.duration)) / 2, was = storedAt(old.text.doc, t), now = at(layer.text.doc, t, comp, layer);
-      if (!was || !now) return 1;
+      if (!was || !now) return null;
       const m = C.space.matrix(comp, layer, t), size = (doc, k) => { const L = layout(doc, fonts, k, true), r = boundsOfPose(pose(L, null, (v) => v, t), true); return { L, r: r && mapRect(m, r) }; };
-      const before = size(was, 1), pad = Math.min(comp.width, comp.height) * SAFE, frame = join([pad, pad, comp.width - pad, comp.height - pad], before.r);
-      const fine = ({ L, r }) => !r || (L.box ? L.hidden <= before.L.hidden && r[2] - r[0] <= frame[2] - frame[0] && L.height <= Math.max(before.L.height, L.box[3]) : r[0] >= frame[0] - 1 && r[1] >= frame[1] - 1 && r[2] <= frame[2] + 1 && r[3] <= frame[3] + 1);
-      for (let k = 1; k > SMALLEST; k *= 0.96) if (fine(size(now, k))) return k;
-      return SMALLEST;
+      const before = size(was, 1), rows = brokenBy(was) ? before.L.lines.length : 1, most = before.L.width, done = new WeakMap(), middle = (r) => (r[1] + r[3]) / 2, inkOf = (L) => boundsOfPose(pose(L, null, (v) => v, t), true);
+      const wrap = (doc) => (rows > 1 && !brokenBy(doc) && layout(doc, fonts, 1, true).width > most ? { ...doc, text: balance(doc, rows, most, (d) => layout(d, fonts, 1, true).width) } : doc);
+      const result = (scale) => ({
+        scale,
+        dress(doc) {
+          if (!done.has(doc)) {
+            let d = wrap(doc);
+            // A title of several lines keeps its middle.
+            if (rows > 1 && !d.box) { const a = inkOf(before.L), b = inkOf(layout(d, fonts, scale, true)); if (a && b) d = { ...d, shift: middle(a) - middle(b) }; }
+            done.set(doc, d);
+          }
+          return done.get(doc);
+        },
+      });
+      const wrapped = wrap(now), pad = Math.min(comp.width, comp.height) * SAFE, frame = join([pad, pad, comp.width - pad, comp.height - pad], before.r);
+      const fine = ({ L, r }) => !r || (wrapped !== now && L.width > most * 1.02 ? false : (L.box ? L.hidden <= before.L.hidden && r[2] - r[0] <= frame[2] - frame[0] && L.height <= Math.max(before.L.height, L.box[3]) : r[0] >= frame[0] - 1 && r[1] >= frame[1] - 1 && r[2] <= frame[2] + 1 && r[3] <= frame[3] + 1));
+      let k = 1;
+      while (k > SMALLEST && !fine(size(result(k).dress(now), k))) k = Math.max(SMALLEST, k * 0.96);
+      return result(k);
     }
-    C = createCompositor({ scene, at, fonts, footage, pictures, pool, gl, blur, fit, note, hidden, texts: (p, t, comp, layer, letter) => (p?.expr === undefined ? undefined : express(p, t, comp, layer, letter)) });
+    C = createCompositor({ scene, at, fonts, footage, pictures, pool, gl, blur, fit, note, hidden, shown, texts: (p, t, comp, layer, letter) => (p?.expr === undefined ? undefined : express(p, t, comp, layer, letter)) });
     ex = createExpressions(scene, { sourceRect: C.sourceRect, keyed: keysAt });
     return { scene, C, at, hidden, fitFor: fit, get issues() { return ex.issues; }, pictures };
   }
@@ -89,6 +118,13 @@ export function createScene(pkg, { fonts = pkg.fonts, media = pkg.media } = {}) 
       });
       await Promise.all(jobs.values());
     },
+    // Draws only these layers of the composition that order() lists, or all of them again with null.
+    reveal(ids = null) { shown.comp = heart().comp?.id; shown.ids = ids; shown.turn++; },
+    // The layers that are drawn, from back to front, with their times in the main composition.
+    order() {
+      const { comp, scale, shift, from, to } = heart(), when = (t) => Math.min(to, Math.max(from, shift + t * scale));
+      return comp ? factsOf(comp).drawn.map((l) => { const a = when(l.in), b = when(l.out); return { id: l.id, name: l.name, type: l.type, in: Math.min(a, b), out: Math.max(a, b), comp: comp.id }; }) : [];
+    },
     // Stills of the whole project, so the first frames are complete.
     warm: () => footage.warm(Object.keys(original.assets ?? {}).filter((id) => footage.typeOf(id) === 'still')),
     draw(ctx, t, { w, h }) {
@@ -107,6 +143,19 @@ export function createScene(pkg, { fonts = pkg.fonts, media = pkg.media } = {}) 
     get buffers() { return pool.made; },
   };
 
+  // The composition that holds the layers: the main one, or the one inside when it only wraps another.
+  function heart() {
+    let comp = now.scene.comps[main], scale = 1, shift = 0, from = -Infinity, to = Infinity;
+    for (let n = 0; n < 4 && comp; n++) {
+      const rest = factsOf(comp).drawn.filter((l) => l.type !== 'adjustment' || l.masks?.length || (l.size && (l.size[0] < comp.width || l.size[1] < comp.height))), [l] = rest, inner = rest.length === 1 && l.type === 'comp' && l.remap === undefined && now.scene.comps[l.comp];
+      if (!inner) break;
+      const ends = [l.in, l.out].map((t) => shift + t * scale);
+      from = Math.max(from, Math.min(...ends)); to = Math.min(to, Math.max(...ends));
+      shift += finite(l.start) * scale; scale *= (finite(l.stretch, 100) || 100) / 100; comp = inner;
+    }
+    return { comp, scale, shift, from, to };
+  }
+
   function drawMain(ctx, state, t, w, h) {
     const comp = state.scene.comps[main]; if (!comp) return;
     ctx.save();
@@ -117,12 +166,12 @@ export function createScene(pkg, { fonts = pkg.fonts, media = pkg.media } = {}) 
     ctx.fillStyle = /^#[0-9a-f]{6}/i.test(comp.background ?? '') ? comp.background.slice(0, 7) : '#000000'; ctx.fillRect(0, 0, w, h);
     ctx.globalCompositeOperation = 'source-over';
   }
-  // Fills the rest of a differently shaped picture with a soft, darker copy of it.
+  // Fills the rest of a differently shaped picture with the colours of the picture, too soft to read anything in.
   function surround(ctx, whole, w, h) {
-    const s = 1 / 8, b = pool.take([0, 0, w, h], s), k = Math.max(w / whole.w, h / whole.h) * 1.1, c = b.ctx;
+    const s = 1 / 16, spread = Math.max(w, h) * 0.12, b = pool.take([0, 0, w, h], s), k = Math.max(w / whole.w, h / whole.h) * 1.1, c = b.ctx;
     c.setTransform(...into(b)); c.imageSmoothingQuality = 'high'; c.drawImage(whole.canvas, 0, 0, whole.w, whole.h, (w - whole.w * k) / 2, (h - whole.h * k) / 2, whole.w * k, whole.h * k);
-    const soft = blur(b, 34, 34, true) ?? b;
-    ctx.save(); ctx.imageSmoothingQuality = 'high'; ctx.drawImage(soft.canvas, 0, 0, soft.w, soft.h, 0, 0, w, h); ctx.fillStyle = 'rgba(0,0,0,.18)'; ctx.fillRect(0, 0, w, h); ctx.restore();
+    const soft = blur(b, spread, spread, true) ?? b;
+    ctx.save(); ctx.imageSmoothingQuality = 'high'; ctx.drawImage(soft.canvas, 0, 0, soft.w, soft.h, 0, 0, w, h); ctx.globalCompositeOperation = 'saturation'; ctx.fillStyle = 'rgba(128,128,128,.15)'; ctx.fillRect(0, 0, w, h); ctx.globalCompositeOperation = 'source-over'; ctx.fillStyle = 'rgba(0,0,0,.3)'; ctx.fillRect(0, 0, w, h); ctx.restore();
     if (soft !== b) pool.give(soft);
     pool.give(b);
   }
@@ -132,7 +181,7 @@ export function createScene(pkg, { fonts = pkg.fonts, media = pkg.media } = {}) 
     const out = [], wanted = new Set(slot.target.refs.map((r) => textKey(r.comp, r.layer))), comp = state.scene.comps[main], k = manifest.size.w / comp.width;
     state.C.visit(comp, start + t, (c, layer, s, m) => {
       if (layer.type !== 'text' || !wanted.has(textKey(c.id, layer.id)) || !m) return;
-      const doc = state.at(layer.text.doc, s, c, layer), size = state.fitFor?.(c, layer) ?? 1, L = layout(doc, fonts, size, true), r = boundsOfPose(pose(L, null, (v) => v, s), true);
+      const doc = state.at(layer.text.doc, s, c, layer), edit = state.fitFor?.(c, layer), L = layout(edit?.dress(doc) ?? doc, fonts, edit?.scale ?? 1, true), r = boundsOfPose(pose(L, null, (v) => v, s), true);
       if (r) out.push({ comp: c, layer, L, m, rect: mapRect(multiply([k, 0, 0, k, 0, 0], m), r) });
     });
     return out;
@@ -141,8 +190,8 @@ export function createScene(pkg, { fonts = pkg.fonts, media = pkg.media } = {}) 
   const PROBE = 480;
   function shoot(state, t, hide = []) {
     const w = PROBE, h = Math.max(1, Math.round((PROBE * manifest.size.h) / manifest.size.w)), b = pool.take([0, 0, w, h], 1);
-    footage.frozen = true; hide.forEach((x) => state.hidden.add(x));
-    try { drawMain(b.ctx, state, start + t, w, h); return b.ctx.getImageData(0, 0, w, h); } catch { return null; } finally { footage.frozen = false; state.hidden.clear(); pool.give(b); }
+    const { ids } = shown; shown.ids = null; shown.turn++; footage.frozen = true; hide.forEach((x) => state.hidden.add(x));
+    try { drawMain(b.ctx, state, start + t, w, h); return b.ctx.getImageData(0, 0, w, h); } catch { return null; } finally { shown.ids = ids; shown.turn++; footage.frozen = false; state.hidden.clear(); pool.give(b); }
   }
   // Contrast of words against what lies behind them, measured by drawing the picture with and without them.
   function contrastOf(state, slot, t, rects) {
@@ -159,6 +208,7 @@ export function createScene(pkg, { fonts = pkg.fonts, media = pkg.media } = {}) 
     return (Math.max(x, y) + 0.05) / (Math.min(x, y) + 0.05);
   }
 
+  const beyond = (r, b) => { const w = b[2] - b[0], h = b[3] - b[1], line = Math.min(w, h); return Math.max(b[0] - r[0], r[2] - b[2]) > Math.max(w * 0.25, line * 0.5) || Math.max(b[1] - r[1], r[3] - b[3]) > Math.max(h * 0.4, line * 0.4); };
   function check({ values }) {
     const issues = [], changed = (s) => values[s.id] !== undefined && String(values[s.id]) !== String(s.default), looks = manifest.slots.some((s) => s.type !== 'audio' && s.type !== 'text' && changed(s));
     const size = manifest.size, times = new Set();
@@ -171,6 +221,7 @@ export function createScene(pkg, { fonts = pkg.fonts, media = pkg.media } = {}) 
         const before = spots(base, slot, t), room = before.reduce((r, s) => join(r, s.rect), [size.w * 0.005, size.h * 0.005, size.w * 0.995, size.h * 0.995]);
         const over = seen.some((s) => s.rect[0] < room[0] - 2 || s.rect[2] > room[2] + 2 || s.rect[1] < room[1] - 2 || s.rect[3] > room[3] + 2 || s.L.hidden > (before.find((b) => b.layer.id === s.layer.id)?.L.hidden ?? 0));
         if (over) issues.push({ slot: slot.id, level: 'error', type: 'overflow', message: `${slot.label} does not fit. Use fewer words.` });
+        else if (seen.some((s) => { const b = before.find((x) => x.layer.id === s.layer.id && x.comp.id === s.comp.id); return b && (beyond(s.rect, b.rect) || (!s.L.box && s.L.lines.length > b.L.lines.length)); })) issues.push({ slot: slot.id, level: 'warning', type: 'overflow', message: `${slot.label} takes much more room than the original. Check what is next to it.` });
       }
       if (times.size > 11 && !times.has(t)) continue;
       times.add(t);

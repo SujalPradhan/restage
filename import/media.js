@@ -1,4 +1,5 @@
 import { sliceOf, toBytes, viewOf } from './zip.js';
+import { describeMov } from './mov/index.js';
 
 const MIME = { png: 'image/png', jpg: 'image/jpeg', jpeg: 'image/jpeg', gif: 'image/gif', webp: 'image/webp', avif: 'image/avif', bmp: 'image/bmp', svg: 'image/svg+xml',
   mp4: 'video/mp4', m4v: 'video/mp4', mov: 'video/quicktime', webm: 'video/webm',
@@ -164,6 +165,10 @@ export async function inspectMedia(blob, name) {
     const info = { width: m.width, height: m.height, duration: m.duration, fps: m.fps };
     if (!m.video) return { ok: true, kind: 'audio', blob: as('audio/mp4'), type: 'audio/mp4', ...info };
     const c = m.video.codec;
+    if (PRORES.test(c) || CODECS[c]) {
+      const own = await describeMov(as('video/quicktime'));
+      if (own?.decodes) return { ok: true, kind: 'film', decoder: 'mov', blob: as('video/quicktime'), type: 'video/quicktime', codec: c, audio: own.sound, width: own.width, height: own.height, duration: own.duration, fps: own.fps, ...(own.alpha && { alpha: true }) };
+    }
     if (PRORES.test(c) || CODECS[c]) return { ok: false, kind, why: `browsers cannot play ${PRORES.test(c) ? 'ProRes' : CODECS[c]} video`, hint: AS_MP4, ...info, codec: c };
     return { ok: true, kind, blob: as('video/mp4'), type: 'video/mp4', codec: c, audio: m.audio, ...info };
   }

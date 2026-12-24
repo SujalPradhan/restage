@@ -170,6 +170,15 @@ function stylize(ctx, item, get) {
   ctx.lineDashOffset = finite(get(item.dashOffset ?? item.dashes?.offset));
 }
 
+// A line wider than a closed curve covers it whole. Browsers leave a hole there unless the curve is made of straight pieces.
+function thick(list, width) {
+  return list.map((o) => {
+    if (!o.closed || (!o.i && !o.o)) return o;
+    const b = P.boundsOf([o]);
+    return b && Math.max(b[2] - b[0], b[3] - b[1]) < width ? { v: P.flatten(o, 8), closed: true } : o;
+  });
+}
+
 const FAR = 1e5;
 function outside(paths, m) { const p = new Path2D(); p.rect(-FAR, -FAR, FAR * 2, FAR * 2); for (const l of paths) p.addPath(P.path2d(l), new DOMMatrix(m)); return p; }
 
@@ -187,18 +196,18 @@ export function paintShapes(ctx, paints, base, get, tint) {
       const paint = tint ?? (item.type.startsWith('gradient') ? gradient(ctx, item, get, 1) : css(get(item.color)));
       if (stroke) { ctx.strokeStyle = paint; stylize(ctx, item, get); } else ctx.fillStyle = paint;
       if (item.blend && item.blend !== 'normal') ctx.globalCompositeOperation = item.blend;
-      const plain = [], special = [];
+      const plain = [], special = [], drawn = (list) => P.path2d(stroke ? thick(list, ctx.lineWidth) : list);
       for (const e of used) (e.s.minus || e.s.within ? special : plain).push(e);
       const rule = item.rule === 'evenodd' ? 'evenodd' : plain.find((e) => e.s.rule)?.s.rule ?? 'nonzero';
       if (plain.length) {
         let path;
-        if (plain.length === 1 && plain[0].m === m) path = P.path2d(plain[0].s.list);
-        else { path = new Path2D(); for (const e of plain) path.addPath(P.path2d(e.s.list), new DOMMatrix(e.m === m ? IDENTITY : multiply(inv, e.m))); }
+        if (plain.length === 1 && plain[0].m === m) path = drawn(plain[0].s.list);
+        else { path = new Path2D(); for (const e of plain) path.addPath(drawn(e.s.list), new DOMMatrix(e.m === m ? IDENTITY : multiply(inv, e.m))); }
         if (stroke) ctx.stroke(path); else ctx.fill(path, rule);
       }
       for (const e of special) {
         ctx.save();
-        const local = multiply(inv, e.m), path = new Path2D(); path.addPath(P.path2d(e.s.list), new DOMMatrix(local));
+        const local = multiply(inv, e.m), path = new Path2D(); path.addPath(drawn(e.s.list), new DOMMatrix(local));
         for (const l of e.s.within ?? []) { const q = new Path2D(); q.addPath(P.path2d(l), new DOMMatrix(local)); ctx.clip(q); }
         for (const l of e.s.minus ?? []) ctx.clip(outside([l], local), 'evenodd');
         if (stroke) ctx.stroke(path); else ctx.fill(path, item.rule === 'evenodd' ? 'evenodd' : 'nonzero');

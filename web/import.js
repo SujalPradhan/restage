@@ -6,7 +6,9 @@ import { supply, uploadOf, urlOf } from './store.js';
 import { ambient } from './ambient.js';
 import { measure } from './fields.js';
 import { offers, plural, seconds, strip, timeline } from './pipeline.js';
-import { PROJECT, SAMPLES, fieldsOf, fromDrop, fromInput, hasSample, holdsFiles, keep, mediaRefs, open as openSaved, remove, runImport, runRebuild, takeSample } from './importer.js';
+import { conversion, live } from './stages.js';
+import { compare } from './compare.js';
+import { PROJECT, SAMPLES, fieldsOf, inspect, sampleUrl, fromDrop, fromInput, hasSample, holdsFiles, keep, mediaRefs, open as openSaved, remove, runImport, runRebuild, takeSample } from './importer.js';
 
 const ACCEPT = '.aep,.aet,.prproj,.mogrt,.zip', MEDIA = 'image/*,video/*,audio/*,.ttf,.otf,.woff,.woff2,.psd,.ai';
 const FONT_FILES = '.ttf,.otf,.woff,.woff2';
@@ -47,7 +49,8 @@ function limits() {
 // ctx: { id, files, go(hash, canvas) }
 export async function importer(ctx) {
   const off = new AbortController(), on = (t, e, f) => t.addEventListener(e, f, { signal: off.signal }), pops = [];
-  let alive = true, pkg = null, job = null, show = null, tab = 'edit', last = null, dirty = false, heading = '';
+  let alive = true, pkg = null, job = null, show = null, tab = 'edit', last = null, dirty = false, heading = '', view = null, reference = {};
+  const paced = () => localStorage.getItem('restage.steps') !== 'off';
   const el = h('div', { class: 'importer' });
   const pickFile = h('input', { type: 'file', class: 'sr', tabIndex: -1, multiple: true, accept: `${ACCEPT},${MEDIA}`, 'aria-label': 'Choose a file', onchange: () => took(pickFile) });
   const pickFolder = h('input', { type: 'file', class: 'sr', tabIndex: -1, webkitdirectory: true, 'aria-label': 'Choose a folder', onchange: () => took(pickFolder) });
@@ -66,31 +69,36 @@ export async function importer(ctx) {
       h('div', { class: 'actions' }, button('Choose a file', { kind: 'primary', onclick: () => pickFile.click() }), button('Choose a folder', { ic: 'folder', onclick: () => pickFolder.click() })),
       h('p', {}, 'Add its pictures, video, sound and fonts too, if you have them.')), 9);
     drop.addEventListener('click', (e) => { if (!e.target.closest('button')) pickFile.click(); });
-    put('start', h('header', { class: 'bar' }, back(), wordmark()),
+    const pace = h('input', { type: 'checkbox', class: 'tick', checked: paced(), onchange: () => localStorage.setItem('restage.steps', pace.checked ? 'on' : 'off') });
+    put('start', h('header', { class: 'bar' }, back(), wordmark(), h('label', { class: 'pace' }, pace, 'Show each step')),
       h('div', { class: 'hero' },
         h('div', { class: 'pitch' }, h('h1', {}, 'Bring your own project.'), h('p', { class: 'lead' }, 'After Effects, Premiere Pro or a motion graphics template. It opens here, ready to edit.'), h('p', { class: 'safe' }, icon('lock'), 'Nothing leaves your computer.'), shelf),
         drop),
       h('section', { class: 'path', 'aria-label': 'How it works' }, journeyFigure(), h('p', { class: 'path-foot' }, button('What works, and what does not', { kind: 'text', onclick: limits }))));
     samples.append(...SAMPLES.map((s) => {
-      const b = h('button', { type: 'button', class: 'sample', onclick: async () => { b.disabled = true; try { begin(await takeSample(s), s.name); } catch (e) { b.disabled = false; toast(e.message); } } }, h('span', { class: 'orb', 'aria-hidden': 'true' }, icon(s.art)), h('span', { class: 'grow' }, s.name, h('small', {}, s.app)), icon('arrow')), li = h('li', {}, b);
+      const b = h('button', { type: 'button', class: 'sample', onclick: () => open() }, h('span', { class: 'orb', 'aria-hidden': 'true' }, icon(s.art)), h('span', { class: 'grow' }, s.name, h('small', {}, s.app)), icon('arrow')), label = `Download the original ${s.name} project`, li = h('li', {}, b, h('a', { class: 'btn only quiet', href: sampleUrl(s).href, download: s.file, 'aria-label': label, title: label }, icon('download')));
+      const open = async (tour) => { b.disabled = true; try { const files = await takeSample(s); if (alive) return begin(files, s.name, undefined, tour); } catch (e) { b.disabled = false; toast(e.message); } };
+      if (s === SAMPLES[0]) live.sample = () => open(true);
       hasSample(s).then((yes) => { if (!yes) { li.remove(); shelf.hidden = !samples.childElementCount; } });
       return li;
     }));
   }
 
   /* While it is read. Steps are shown as they happen, slowed only enough to be read. */
-  async function begin(files, name, choose) {
-    halt(); last = [files, name, choose]; tab = 'edit';
+  async function begin(files, name, choose, tour) {
+    halt(); last = [files, name, choose]; tab = 'edit'; reference = { shot: SAMPLES.find((x) => x.name === name) };
+    const steady = tour || paced();
     const mine = job = new AbortController(), project = files.find((f) => (choose ? f.path === choose : PROJECT.test(f.name))), label = name ?? project?.name ?? plural(files.length, 'file');
-    const line = strip(), now = h('p', { class: 'now' }, 'Opening the file'), screen = frameFor(16 / 9);
+    const stages = steady ? conversion({ auto: !tour }) : null, line = stages?.line ?? strip(), now = h('p', { class: 'now' }, 'Opening the file'), screen = frameFor(16 / 9);
+    if (stages) { view = live.view = stages; }
     screen.stage.append(h('div', { class: 'loading-card' }, h('span', { class: 'ring', 'aria-hidden': 'true' }), now, h('small', {}, label), button('Cancel', { onclick: () => { mine.abort(); start(); } })));
     title(label);
     put('run', h('header', { class: 'bar' }, h('div', { class: 'left' }, back(), h('div', { class: 'title' }, h('strong', {}, label), h('small', {}, 'Reading your file')))),
-      h('div', { class: 'work' }, screen.wrap, glass(h('div', { class: 'strip-box' }, line.el), 6)),
-      glass(h('aside', { class: 'panel waiting', 'aria-hidden': 'true' }, h('div', { class: 'bones' }, Array.from({ length: 7 }, () => h('i', {})))), 9));
-    screen.watch(); say(`Reading ${label}`);
+      ...(stages ? stagePage(stages) : [h('div', { class: 'work' }, screen.wrap, glass(h('div', { class: 'strip-box' }, line.el), 6)),
+        glass(h('aside', { class: 'panel waiting', 'aria-hidden': 'true' }, h('div', { class: 'bones' }, Array.from({ length: 7 }, () => h('i', {})))), 9)]));
+    if (!stages) screen.watch(); say(`Reading ${label}`);
 
-    let stored = null, spare = calm() ? 0 : 1300, tail = Promise.resolve(), at = 0;
+    let stored = null, spare = calm() || stages ? 0 : 1300, tail = Promise.resolve(), at = 0;
     const steps = new Map(), onStep = (s) => {
       if (!s?.id) return;
       steps.set(s.id, { ...s });
@@ -100,24 +108,36 @@ export async function importer(ctx) {
         if (over) { const wait = Math.max(0, Math.min(spare, 190 - (performance.now() - at))); if (wait) { spare -= wait; await new Promise((r) => setTimeout(r, wait)); } } else { at = performance.now(); now.textContent = s.label ?? ''; }
         if (mine.signal.aborted) return;
         line.set({ ...s, detail: s.state === 'fail' ? '' : s.detail });
-        if (over && s.state !== 'fail') say(`${s.label ?? ''}${s.detail ? `. ${s.detail}` : ''}`);
+        if (over && s.state !== 'fail' && !stages) say(`${s.label ?? ''}${s.detail ? `. ${s.detail}` : ''}`);
       });
     };
     try {
-      const next = await runImport(files, { onStep: (s) => { if (s.id !== 'preview') onStep(s); }, choose, signal: mine.signal });
+      const onInspect = stages ? async (id, found) => { await tail; if (!mine.signal.aborted) await stages.checkpoint(id, found, steps.get(id)); } : undefined;
+      const next = await runImport(files, { onInspect, onStep: (s) => { if (s.id !== 'preview') onStep(s); }, choose, signal: mine.signal });
       if (mine.signal.aborted) return;
       if (name) { next.name = name; if (next.manifest) next.manifest.name = name; }
       onStep({ id: 'preview', state: 'run', label: 'Playing the video' });
       stored = next.id; const T = await firstLook(next, mine.signal); if (!T) return;
       onStep(next.report.steps.at(-1)); await tail;
       if (mine.signal.aborted) return;
-      job = null; stored = null; pkg = next; history.replaceState(null, '', `#/import/${next.id}`); result(T);
+      stored = null; pkg = next; history.replaceState(null, '', `#/import/${next.id}`);
+      if (stages && !stages.over) { stages.add('preview', { T, scene: next.scene, time: next.manifest.posterTime ?? T.duration / 2 }, steps.get('preview')); stages.start('preview'); await stages.done; if (mine.signal.aborted) return; }
+      job = null; result(T);
       say(`${pkg.name} is ready. ${offers(pkg.manifest).join(', ') || 'Nothing in it can be edited'}.`);
     } catch (e) {
       await tail; if (mine.signal.aborted) return;
       job = null; for (const s of steps.values()) if (s.state === 'run') line.set({ id: s.id, state: 'fail' });
       failed(e, line, label);
-    } finally { if (stored) { forget(stored); remove(stored).catch(() => {}); } }
+    } finally { if (view === stages) { stages?.destroy(); view = live.view = null; } if (stored) { forget(stored); remove(stored).catch(() => {}); } }
+  }
+  const stagePage = (v) => [h('div', { class: 'work' }, glass(v.el, 9), v.nav, glass(h('div', { class: 'strip-box' }, v.line.el), 6)), glass(v.panel, 9)];
+  // Goes through the stages again for a project that is already open.
+  async function review(T, step = 'open') {
+    show?.stop(); show = null; const mine = job = new AbortController(), v = view = live.view = conversion({ auto: false });
+    put('run', h('header', { class: 'bar' }, h('div', { class: 'left' }, back(), h('div', { class: 'title' }, h('strong', {}, pkg.name), h('small', {}, 'How it was read')))), ...stagePage(v));
+    for (const s of pkg.report.steps) v.add(s.id, s.id === 'preview' ? { T, scene: pkg.scene, time: pkg.manifest.posterTime ?? T.duration / 2 } : await inspect(s.id, pkg), s);
+    if (mine.signal.aborted) return; v.start(step); await v.done; if (mine.signal.aborted || !alive) return;
+    v.destroy(); view = live.view = null; job = null; result(T);
   }
   const lengthOf = (T) => `${seconds(T.duration)}, ${T.canvas.width} x ${T.canvas.height}`;
   // Stores the project, because its picture is drawn from what is stored, and keeps a small picture of it.
@@ -142,7 +162,7 @@ export async function importer(ctx) {
     title('That file did not open');
     put('failed', h('header', { class: 'bar' }, back(), wordmark()),
       h('div', { class: 'sorry', role: 'alert' }, words, h('p', { class: 'lead' }, text), h('p', {}, (known && e.hint) || (known ? 'Try another project, or start from one of the samples.' : 'Open it in the app it came from, save a new copy, and try that one.')), label && h('p', { class: 'which' }, icon('file'), label),
-        h('div', { class: 'actions' }, button('Choose another file', { kind: 'primary', onclick: () => pickFile.click() }), last && button('Try again', { onclick: () => begin(...last) }), button('Try a sample', { onclick: start }))),
+        h('div', { class: 'actions' }, button('Choose another file', { kind: 'primary', onclick: () => pickFile.click() }), last && button('Try again', { onclick: () => begin(...last) }), button('Try a sample', { onclick: () => start() }))),
       line && glass(h('div', { class: 'strip-box' }, line.el), 6));
     if (!known) console.warn(e);
     words.focus();
@@ -221,7 +241,7 @@ export async function importer(ctx) {
     }
 
     /* Layers */
-    const line = strip({ layers: { label: 'Show the layers', run: () => fold() }, fields: { label: 'What you can edit', run: () => pick('edit', true) }, media: { label: 'Files', run: () => pick('files', true) }, fonts: { label: 'Fonts', run: () => pick('fonts', true) }, preview: { label: 'Play from the start', run: () => { time = 0; start_(); } } });
+    const line = strip({ open: { label: 'How the file was opened', run: () => review(T, 'open') }, read: { label: 'What is in the project', run: () => review(T, 'read') }, layers: { label: 'Show the layers', run: () => fold() }, fields: { label: 'What you can edit', run: () => pick('edit', true) }, media: { label: 'Files', run: () => pick('files', true) }, fonts: { label: 'Fonts', run: () => pick('fonts', true) }, preview: { label: 'Play from the start', run: () => { time = 0; start_(); } } });
     line.fill(pkg.report.steps);
     const drawer = h('div', { class: 'drawer', hidden: true });
     function fold(open = drawer.hidden) {
@@ -342,11 +362,11 @@ export async function importer(ctx) {
       openBtn.disabled = true;
       try { if (pending) await apply({}); else await line_; if (dirty) { await forget(pkg.id); dirty = false; } if (alive) ctx.go(`#/${pkg.id}`, canvas); } catch (e) { openBtn.disabled = false; sorry(e); }
     } });
-    title(pkg.name);
+    title(pkg.name); live.review = (step) => review(T, step); live.id = pkg.id;
     put('result', h('header', { class: 'bar' },
       h('div', { class: 'left' }, back(), h('div', { class: 'title' }, h('strong', {}, pkg.name), h('small', {}, `${pkg.app === 'MOGRT' ? 'Motion graphics template (MOGRT)' : pkg.app}, ${T.canvas.width} x ${T.canvas.height}`))),
       comps.length > 1 || others.length ? glass(h('div', { class: 'cap choose' }, compBtn), 3) : h('span', {}),
-      h('div', { class: 'right' }, button('Another file', { ic: 'upload', kind: 'again', onclick: start }), openBtn)),
+      h('div', { class: 'right' }, button('Compare', { ic: 'compare', kind: 'again vs', hint: 'Compare with the original', onclick: () => { hold(); compare(pkg, T, reference); } }), button('Another file', { ic: 'upload', kind: 'again', onclick: start }), openBtn)),
       h('div', { class: 'work' }, screen.wrap, transport, glass(h('div', { class: 'strip-box' }, line.el), 6), drawer),
       glass(h('aside', { class: 'panel', 'aria-label': 'About this project' }, tabs, body), 9));
     screen.watch(); pick(tab);
@@ -356,7 +376,7 @@ export async function importer(ctx) {
     if (byKeyboard()) openBtn.focus({ preventScroll: true });
   }
 
-  function halt() { job?.abort(); job = null; show?.stop(); show = null; }
+  function halt() { job?.abort(); job = null; view?.destroy(); view = live.view = null; live.review = live.sample = null; show?.stop(); show = null; }
   dropAnywhere('Drop it anywhere', (files) => (show ? show.take(files) : begin(files)), off.signal);
   on(document, 'keydown', (e) => { if (e.key !== ' ' || !show || $('dialog[open]') || $(':popover-open') || e.target.closest('input:not([type=range]),button,a,[role=treeitem]')) return; e.preventDefault(); show.toggle(); });
   on(document, 'visibilitychange', () => { if (document.hidden) show?.hold(); });

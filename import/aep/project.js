@@ -41,7 +41,7 @@ function readSource(pin, ctx) {
     kind: 'file', width: s.u16(32), height: s.u16(36), format: s.code(22), still: length === 0,
     fps: (conform || native) * pulldown,
     duration: (conform ? Math.round(length * native) / conform : length) * loop,
-    par: ratio(s, 136, false) || 1, alpha: s.u8(73) !== 3, sound: s.f64(160) > 0, missing: !!(s.u8(115) & 1), loop,
+    par: ratio(s, 136, false) || 1, alpha: s.u8(73) !== 3, alphaMode: ['straight', 'premultiplied', 'ignore'][s.u8(73)], sound: s.f64(160) > 0, missing: !!(s.u8(115) & 1), loop,
   };
   const type = o?.size >= 4 ? o.code(0) : '';
   if (type === 'Soli') {

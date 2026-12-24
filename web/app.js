@@ -7,6 +7,7 @@ import { restoreUploads } from './store.js';
 import { gallery } from './gallery.js';
 import { editor } from './editor.js';
 import { exporting } from './export-ui.js';
+import { tour } from './tour.js';
 
 const view = $('#view');
 const [found] = await Promise.all([getJSON(new URL('templates.json', import.meta.url), []), restoreUploads()]);
@@ -65,4 +66,4 @@ async function route(from) {
   }
 }
 addEventListener('popstate', () => route());
-route();
+if (location.hash === '#/tour') { history.replaceState(null, '', '#/'); await route(); tour(); } else route();

@@ -101,8 +101,8 @@ register('ADBE Roughen Edges', {
     const type = p.num('0001', 1), scale = Math.max(1, p.num('0005', 100)), [ox, oy] = p.point('0007'), stretch = p.num('0006'), tint = type === 2 || type === 6 || type === 8;
     const out = env.run(b, [{ body: `uniform vec4 map; uniform vec2 off; uniform float influence, detail, sharp, phase, seed, spiky, tinted; uniform vec3 ink;
       vec4 effect(vec2 at) { vec4 c = pick0(at), s = pick1(at); vec2 p = (at / map.z + map.xy) / map.w + off; float n = clouds(vec3(p, phase + seed), detail); n = spiky > .5 ? abs(n * 2. - 1.) * 1.4 : clamp((n - .5) * 2.1 + .5, 0., 1.);
-      float e = clamp((s.a - .5) * 2.05, 0., 1.), k = clamp((e - n * influence) * (1.5 + sharp * 5.) + .5, 0., 1.); if (e >= .99) k = 1.; vec3 rgb = tinted > .5 ? mix(ink, plain(c), smoothstep(.0, .5, e - n * influence)) : plain(c); float a = c.a * k; return vec4(rgb * a, a); }`, inputs: ['source', soft],
-      uniforms: { map: [b.x, b.y, b.s, (scale * 0.32) / (1 + Math.max(0, stretch))], off: [ox / 100, oy / 100], influence: p.share('0004', 1, 1), detail: p.num('0008', 2), sharp: p.num('0003', 1), phase: p.num('0009') / 90, seed: (p.num('0014') % 997) * 3.7, spiky: +(type === 4), tinted: +tint, ink: p.color('0010').slice(0, 3) } }]);
+      float e = clamp((s.a - .5) * 3.4, 0., 1.), k = clamp((e - n * influence) * (1.5 + sharp * 5.) + .5, 0., 1.); if (e >= .99) k = 1.; vec3 rgb = tinted > .5 ? mix(ink, plain(c), smoothstep(.0, .5, e - n * influence)) : plain(c); float a = c.a * k; return vec4(rgb * a, a); }`, inputs: ['source', soft],
+      uniforms: { map: [b.x, b.y, b.s, (scale * 0.12) / (1 + Math.max(0, stretch))], off: [ox / 100, oy / 100], influence: p.share('0004', 1, 1), detail: p.num('0008', 2), sharp: p.num('0003', 1), phase: p.num('0009') / 90, seed: (p.num('0014') % 997) * 3.7, spiky: +(type === 4), tinted: +tint, ink: p.color('0010').slice(0, 3) } }]);
     env.pool.give(soft);
     return out;
   },

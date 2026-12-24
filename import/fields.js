@@ -17,7 +17,9 @@ const NOT_PICTURE = /\b(?:text|title|control|matte|mask|transition|animation|bac
 const HELP = /\b(?:tutorial|help|how to|read ?me|instructions?|guide|credits? page|do not (?:edit|touch)|thumbnail|preview image)\b/i;
 
 // ---- which composition is the video ----
-export function rankComps(scene, hint) {
+const bare = (s) => String(s ?? '').replace(/\.\w{3,6}$/, '').replace(/\([^()]*\)/g, '').toLowerCase().replace(/[^\p{L}\p{N}]+/gu, '');
+export function rankComps(scene, hint, file) {
+  const own = bare(file);
   const inside = new Map(Object.keys(scene.comps).map((id) => [id, 0]));
   for (const c of Object.values(scene.comps)) for (const l of c.layers) if (l.type === 'comp' && inside.has(l.comp) && l.enabled !== false) inside.set(l.comp, inside.get(l.comp) + 1);
   const size = new Map(), weigh = (id, trail) => {
@@ -27,7 +29,7 @@ export function rankComps(scene, hint) {
   };
   return Object.values(scene.comps).map((c) => {
     const n = weigh(c.id, new Set()), name = c.name.replace(/[_-]+/g, ' '), used = inside.get(c.id); let s = used ? -4 : 3;
-    if (c.id === scene.main) s += 3; if (hint && c.name === hint) s += 4; if (c.controllers?.length) s += 6;
+    if (c.id === scene.main) s += 3; if (hint && c.name === hint) s += 4; if (own && bare(c.name) === own) s += 10; if (c.controllers?.length) s += 6;
     if (/\b(?:final|render|main|output|master|export|full)\b/i.test(name)) s += 3; if (HELP.test(name)) s -= 6;
     if (/\b(?:logo|placeholder|photo|image|control|settings?|edit|text|title holder|precomp|pre comp|matte)\b/i.test(name)) s -= 1.5;
     if (!n) s -= 12; if (!c.layers.length) s -= 10; if (c.duration < 0.5) s -= 6;
@@ -36,7 +38,7 @@ export function rankComps(scene, hint) {
     return { id: c.id, score: s, root: !used, content: n };
   }).sort((a, b) => b.score - a.score);
 }
-export const pickMain = (scene, hint) => { if (!Object.keys(scene.comps).length) return null; return rankComps(scene, hint)[0].id; };
+export const pickMain = (scene, hint, file) => { if (!Object.keys(scene.comps).length) return null; return rankComps(scene, hint, file)[0].id; };
 
 // ---- published controls ----
 const KINDS = { __proto__: null, 1: 'toggle', 2: 'number', 4: 'color', 5: 'point', 6: 'text', 9: 'multi', 10: 'group', 13: 'choice', 14: 'image' };
@@ -397,6 +399,7 @@ export function buildFields(scene, { main, controls = [], include = {}, labels =
     for (const g of found2) {
       const pick = g.names.filter(Boolean).filter((x) => !isGeneric(x) && !isFileNoise(x) && !/\b(?:control|render|pre ?comp|main comp|matte|placeholder|image|photo|text|media|footage)s?\b/i.test(x.replace(/[_-]+/g, ' '))).sort((a, b) => (SCENE.test(b.replace(/[_-]+/g, ' ')) ? 1 : 0) - (SCENE.test(a.replace(/[_-]+/g, ' ')) ? 1 : 0) || a.length - b.length)[0];
       g.label = found2.length === 1 ? null : g.lasting ? 'Throughout' : g.fields.every((f) => f.logo) ? 'Logo' : pick && tidyName(pick).length <= 28 ? tidyName(pick) : null;
+      // A nested composition's name does not fit a group that also holds text or pictures from outside it.
       if (!g.lasting && g.label && pick && g.label === tidyName(pick) && g.fields.some((f) => ![f.leaves[0]?.layer, ...(f.leaves[0]?.chain ?? []).map((c) => c.layer)].some((l) => l && (l.name === pick || scene.comps[l.comp]?.name === pick)))) g.label = found2.filter((x) => !x.lasting).length > 1 ? null : g.fields.every((f) => f.type === 'text') ? 'Main text' : g.fields.every((f) => f.type === 'image') ? 'Pictures' : 'Text and pictures';
       if (g.label) seenNames.set(g.label, (seenNames.get(g.label) ?? 0) + 1);
     }

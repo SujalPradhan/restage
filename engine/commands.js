@@ -459,6 +459,7 @@ class Run {
     const fits = (s) => (!types || types.includes(s.type)) && (!pool || pool.includes(s));
     if (/^(?:both|both of them|them both|all of them)$/i.test(raw)) { const slots = [...new Set(this.trail.slice(/^all/i.test(raw) ? 0 : -2).flat())].filter(fits); return slots.length ? { slots, all: true } : none; }
     if (PRONOUN.test(raw)) { const slots = (this.last ?? []).filter(fits); return slots.length ? { slots } : none; }
+    // In an imported file the words on screen come from the designer, so a field called by its exact label is that field.
     if (this.model.imported && key === 'names' && !every) {
       const bare = (x) => tokens(x).filter((w) => w !== 'the' && w !== 'in').join(' '), said = bare(raw), own = this.model.slots.filter((s) => fits(s) && [s.label, `${s.groupLabel} ${s.label}`, `${s.label} ${s.groupLabel}`].some((x) => bare(x) === said));
       if (own.length === 1) return { slots: own };

@@ -75,7 +75,7 @@ export function timeline(scene, ctx) {
   // `at` turns this composition's time into the video's time; lo and hi are what the parent lets through.
   const build = (compId, at, lo, hi, depth, path) => {
     const list = scene.comps?.[compId]?.layers ?? [], out = [];
-    for (const l of list.slice(0, MAX_ROWS)) {
+    for (const [no, l] of list.slice(0, MAX_ROWS).entries()) {
       const a = Math.max(lo, at(Number(l.in) || 0)), b = Math.min(hi, at(Number(l.out) || 0)); if (b - a <= 0.001) continue;
       const kind = KINDS[l.type] ?? ['Layer', 'layers']; seen.add(l.type);
       const nested = l.type === 'comp' && scene.comps?.[l.comp]?.layers?.length > 0 && depth < 6 && !path.includes(l.comp), rate = (Number(l.stretch) || 100) / 100, start = Number(l.start) || 0;
@@ -84,7 +84,7 @@ export function timeline(scene, ctx) {
       bar.style.left = pct(a); bar.style.width = `max(4px, ${((b - a) / total) * 100}%)`;
       for (const t of keyTimes(l)) { const u = at(t); if (u > a && u < b) { const d = h('i', {}); d.style.left = `${((u - a) / (b - a)) * 100}%`; bar.append(d); } }
       const twist = h('span', { class: 'twist' }, nested && icon('down')), kids = nested ? h('ul', { role: 'group', hidden: true }) : null;
-      const row = h('div', { class: 'layer-row' }, h('span', { class: 'layer-name', title: name }, twist, icon(kind[1]), h('span', {}, name)), h('span', { class: 'layer-track' }, bar));
+      const row = h('div', { class: 'layer-row' }, h('span', { class: 'layer-name', title: name }, twist, ctx.numbers && h('span', { class: 'no' }, no + 1), icon(kind[1]), h('span', {}, name)), h('span', { class: 'layer-track' }, bar));
       row.style.setProperty('--d', depth);
       const li = h('li', { role: 'treeitem', tabIndex: -1, 'aria-expanded': nested ? 'false' : null, 'aria-level': depth + 1, 'aria-label': `${name}, ${kind[0].toLowerCase()}, ${seconds(a)} to ${seconds(b)}` }, row, kids);
       const toggle = (on = kids.hidden) => { if (!nested) return; if (on && !kids.childElementCount) kids.append(...build(l.comp, l.remap ? (t) => a + t * rate : (t) => at(start + t * rate), a, b, depth + 1, [...path, l.comp])); kids.hidden = !on; li.setAttribute('aria-expanded', String(on)); legend(); };

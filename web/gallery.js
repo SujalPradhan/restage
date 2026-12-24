@@ -6,6 +6,7 @@ import { ambient } from './ambient.js';
 import { versions } from './store.js';
 import { dropAnywhere } from './import.js';
 import { remove, uploads } from './importer.js';
+import { tour } from './tour.js';
 
 // open(id, canvas) goes to a template or upload. bring(files) starts an import; with nothing it opens the import page.
 export function gallery(list, open, bring) {
@@ -73,7 +74,7 @@ export function gallery(list, open, bring) {
     video.play().catch(() => {});
   };
   const el = h('div', { class: 'gallery' },
-    h('header', { class: 'bar' }, wordmark(), button('Watch demo', { ic: 'play', kind: 'primary', 'aria-haspopup': 'dialog', onclick: watch })),
+    h('header', { class: 'bar' }, wordmark(), h('div', { class: 'right' }, button('Watch demo', { ic: 'play', 'aria-haspopup': 'dialog', onclick: watch }), button('Take the tour', { ic: 'compare', kind: 'primary', onclick: () => tour() }))),
     h('div', { class: 'intro' }, h('h1', {}, 'Pick a template, or bring your own.')),
     h('ul', { class: 'cards' }, upload, cards.map((c) => c.el)),
     shelf, old);

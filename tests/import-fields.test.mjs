@@ -92,3 +92,8 @@ test('brand presets keep text readable on its ground', () => {
   }
   assert.equal(readable('#ffffff', ['#fefefe']), '#101114');
 });
+
+test('the composition named like the project file is the one that opens', () => {
+  const s = scene({ glitch: { name: 'Logo glitch', controllers: [{}], layers: [text('a', 'One'), text('b', 'Two')] }, own: { name: 'LOGO Business (Duration Control)', layers: [text('c', 'Three')] } });
+  assert.equal(pickMain(s, undefined, 'Logo_Business.aep'), 'own'); assert.equal(pickMain(s, undefined, 'Other.aep'), 'glitch'); assert.equal(pickMain(s), 'glitch');
+});
