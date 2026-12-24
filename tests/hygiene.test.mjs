@@ -32,7 +32,9 @@ test('exceptions cover one word in one file', () => {
   assert.deepEqual(rules('LICENSE', 'Jo Quill, Zorblax'), ['word']);
 });
 test('emails, local paths and secrets', () => {
-  assert.deepEqual(rules('a.md', `mail pat.lee${at}example.com now`), ['email']);
+  for (const d of ['studio-mail.com', 'example.com.au', 'myexample.com', 'mail.example.com']) assert.deepEqual(rules('a.md', `mail pat.lee${at}${d} now`), ['email'], d);
+  assert.deepEqual(rules('a.md', `mail pat.lee${at}example.com now`), []);
+  assert.deepEqual(rules('a.md', `mail pat.lee${at}example.com or pat.lee${at}studio-mail.com`), ['email']);
   assert.deepEqual(rules('a.html', `src="logo${at}2x.png"`), []);
   assert.deepEqual(rules('fonts/OFL-X.txt', `(team${at}example.com)`), []);
   for (const p of [['', 'Users', 'pat', 'x'].join('/'), ['file://', 'home', 'pat', 'x'].join('/'), ['C:', 'Users', 'pat', 'x'].join('\\'), ['', 'private', 'tmp', 'job-1'].join('/'), ['', 'var', 'folders', 'ab'].join('/')]) assert.deepEqual(rules('a.js', p), ['local path'], p);

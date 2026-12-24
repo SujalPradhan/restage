@@ -141,26 +141,28 @@ export const FORMATS = {
 // draw(ctx, t, env) paints one frame and must depend only on its arguments.
 // env = { values, format, locale, w, h, images, duration }. check(env) returns issues.
 // duration(env) lets values change the length; read Template.duration after each apply().
-export async function createTemplate({ manifestUrl, fonts = [], duration, prepare, draw, check }) {
-  const manifest = await (await fetch(manifestUrl)).json();
+// manifest replaces manifestUrl. sizes replaces FORMATS, its first entry is used for unknown formats.
+// picture(slot, value) loads the picture of an image slot. prepareFrame(t, env) resolves when frame t can be drawn exactly.
+export async function createTemplate({ manifestUrl, manifest, sizes = FORMATS, fonts = [], duration, prepare, prepareFrame, picture, draw, check }) {
+  manifest ??= await (await fetch(manifestUrl)).json();
   const canvas = document.querySelector('canvas') ?? document.body.appendChild(document.createElement('canvas'));
   const ctx = canvas.getContext('2d', { alpha: true });
   const defaults = Object.fromEntries(manifest.slots.map((s) => [s.id, s.default]));
   let env, turn = 0;
   const T = {
     manifest, canvas, duration: manifest.duration, fps: manifest.fps, time: 0,
-    async apply(values = {}, { format = '16x9', locale = 'en-US' } = {}) {
+    async apply(values = {}, { format, locale = 'en-US' } = {}) {
       const mine = ++turn;
-      if (!FORMATS[format]) format = '16x9';
+      if (!Object.hasOwn(sizes, format)) [format] = Object.keys(sizes);
       if (!LOCALES[locale]) locale = 'en-US';
-      const { w, h } = FORMATS[format];
+      const { w, h } = sizes[format];
       const merged = { ...defaults, ...values };
       for (const s of manifest.slots) if (s.locked) merged[s.id] = s.default;
       const extra = [...new Set(Object.values(merged).map((v) => (typeof v === 'string' ? scriptFont(v) : null)).filter(Boolean))];
       await loadFonts([...fonts, ...extra]);
       const pics = {}, failed = [];
       await Promise.all(manifest.slots.filter((s) => s.type === 'image').map(async (s) => {
-        try { pics[s.id] = await loadImage(merged[s.id] && new URL(merged[s.id], manifestBase).href); } catch { failed.push(s.id); pics[s.id] = null; }
+        try { pics[s.id] = await (picture ? picture(s, merged[s.id]) : loadImage(merged[s.id] && new URL(merged[s.id], manifestBase).href)); } catch { failed.push(s.id); pics[s.id] = null; }
       }));
       const next = { values: merged, format, locale, w, h, images: pics, failed, manifest };
       next.duration = duration?.(next) ?? manifest.duration;
@@ -186,7 +188,8 @@ export async function createTemplate({ manifestUrl, fonts = [], duration, prepar
       return issues;
     },
   };
-  const manifestBase = new URL(manifestUrl, location.href);
+  if (prepareFrame) T.ready = (t) => prepareFrame(clamp(t, 0, T.duration - 1e-4), env);
+  const manifestBase = new URL(manifestUrl ?? '', location.href);
   await T.apply({});
   return T;
 }

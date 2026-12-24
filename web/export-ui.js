@@ -1,23 +1,25 @@
 import { h, $, icon, clock, say } from './dom.js';
 import { sheet, button } from './ui.js';
-import { instance, templateUrl, getLibrary } from './host.js';
-import { SOURCE_LOCALE } from './store.js';
+import { instance, isImport, templateUrl, getLibrary } from './host.js';
+import { SOURCE_LOCALE, urlOf } from './store.js';
 import { describe, listed } from './fields.js';
 import { zip } from './zip.js';
-import { FORMATS } from '../engine/core.js';
+import { formatsOf, shapeName } from './shapes.js';
 
-export const ratio = (f) => f.replace('x', ':');
 export const languageName = (l) => { try { return l === 'en-US' ? 'English' : new Intl.DisplayNames('en', { type: 'language' }).of(l.split('-')[0]); } catch { return l; } };
 const size = (b) => `${(b / 1e6).toFixed(b < 1e7 ? 1 : 0)} MB`;
 const save = (blob, name) => { const a = h('a', { href: URL.createObjectURL(blob), download: name }); document.body.append(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 60000); };
 
+// Uploads are filed under their own name, reduced to letters, numbers and dashes.
+export const fileName = (store) => (isImport(store.id) ? String(store.manifest.name ?? '').normalize('NFKD').toLowerCase().replace(/[^\p{L}\p{N}]+/gu, '-').replace(/^-+|-+$/g, '').slice(0, 60) || 'video' : store.id);
+
 export function plan(store, kind, brands) {
   const base = structuredClone(store.doc), p = store.presets;
-  const list = kind === 'formats' ? (store.manifest.formats ?? Object.keys(FORMATS)).map((format) => ({ ...base, format }))
+  const list = kind === 'formats' ? formatsOf(store.manifest).map((format) => ({ ...base, format }))
     : kind === 'languages' ? [SOURCE_LOCALE, ...Object.keys(p.translations ?? {})].map((locale) => ({ ...base, locale }))
       : kind === 'brands' ? brands.filter((b) => p.brands?.[b.id]).map((b) => { if (b.id === base.brand) return base; const doc = { ...base }; for (const [k, v] of Object.entries(store.brandPatch(b.id))) if (v === undefined) delete doc[k]; else doc[k] = v; return doc; })
         : [base];
-  return list.map((doc) => ({ doc, name: [store.id, doc.brand, doc.locale, doc.format].filter(Boolean).join('-').toLowerCase() }));
+  return list.map((doc) => ({ doc, name: [fileName(store), doc.brand, !isImport(store.id) && doc.locale, doc.format].filter(Boolean).join('-').toLowerCase() }));
 }
 
 // Soundtracks held in memory, so an export does not need the connection.
@@ -34,7 +36,7 @@ export const exporting = () => busy;
 export async function runExport(store, kind = 'one', { onfix } = {}) {
   const lib = await getLibrary();
   const jobs = plan(store, kind, lib.brands);
-  const label = (d) => (kind === 'formats' ? `${FORMATS[d.format].label} ${ratio(d.format)}` : kind === 'languages' ? languageName(d.locale) : lib.brands.find((b) => b.id === d.brand)?.name ?? store.manifest.name);
+  const label = (d) => (kind === 'formats' ? shapeName(d.format, store.manifest) : kind === 'languages' ? languageName(d.locale) : lib.brands.find((b) => b.id === d.brand)?.name ?? store.manifest.name);
   const stop = new AbortController(), before = busy;
   let end;
   const mine = busy = new Promise((ok) => { end = () => { if (busy === mine) busy = null; ok(); }; });
@@ -100,7 +102,7 @@ export async function runExport(store, kind = 'one', { onfix } = {}) {
       try {
         await put(j.doc);
         view.width = T.canvas.width / 2; view.height = T.canvas.height / 2; view.style.aspectRatio = `${view.width}/${view.height}`;
-        const music = store.manifest.slots.find((x) => x.type === 'audio'), sound = music && store.input(j.doc)[music.id];
+        const music = store.manifest.slots.find((x) => x.type === 'audio'), sound = music && urlOf(store.value(music.id, j.doc));
         j.result = await exportVideo(T, { audioUrl: sound ? await holdSound(new URL(sound, templateUrl(store.id)).href) : undefined, signal: stop.signal, onProgress: (p) => {
           const all = (n + p) / jobs.length, left = all > 0.06 ? (performance.now() - began) / 1000 * (1 - all) / all : 0;
           bar.value = all; j.stateEl.textContent = `${Math.round(p * 100)}%`;
@@ -130,7 +132,7 @@ export async function runExport(store, kind = 'one', { onfix } = {}) {
     say(s.el.getAttribute('aria-label'));
     stage.replaceChildren(video); show(made[0], one);
     const down = one ? button('Download', { ic: 'download', kind: 'primary', onclick: () => save(made[0].result.blob, made[0].file) })
-      : button('Download all', { ic: 'download', kind: 'primary', onclick: async () => save(await zip(made.map((j) => ({ name: j.file, blob: j.result.blob }))), `${store.id}-${kind}.zip`) });
+      : button('Download all', { ic: 'download', kind: 'primary', onclick: async () => save(await zip(made.map((j) => ({ name: j.file, blob: j.result.blob }))), `${fileName(store)}-${kind}.zip`) });
     s.body.replaceChildren(...[stage, one && h('p', { class: 'file' }, made[0].file, h('small', {}, `${made[0].result.width} x ${made[0].result.height}, ${clock(made[0].result.seconds)}, ${size(made[0].result.blob.size)}${still(made[0])}`)), list, h('div', { class: 'actions' }, down, button('Done', { onclick: () => s.close() }))].filter(Boolean));
     down.focus();
   } catch (e) { if (!stop.signal.aborted) problem('The export did not finish', e.message, true); } finally { end(); }

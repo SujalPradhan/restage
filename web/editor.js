@@ -2,18 +2,21 @@ import { h, $, $$, icon, calm, clock, debounce, say } from './dom.js';
 import { arrows, button, byKeyboard, popover, menuItem, toast, sheet } from './ui.js';
 import { glass } from './glass.js';
 import { instance, getLibrary, getPresets, getHealth, filmUrl, ROOT, templateUrl } from './host.js';
-import { Store, versions, urlOf, isLogo, SOURCE_LOCALE } from './store.js';
+import { Store, versions, urlOf, isLogo, supply, SOURCE_LOCALE } from './store.js';
 import { Fields, describe, listed, takeImage } from './fields.js';
 import { ambient } from './ambient.js';
-import { runExport, exporting, holdSound, languageName, ratio } from './export-ui.js';
-import { FORMATS, LOCALES } from '../engine/core.js';
+import { runExport, exporting, holdSound, languageName } from './export-ui.js';
+import { formatsOf, ratio as ratioOf, shapeArt, shapeName } from './shapes.js';
+import { mediaRefs } from './importer.js';
+import { builtIn, pipelineView } from './pipeline.js';
+import { LOCALES } from '../engine/core.js';
 
 const native = (l) => { try { return new Intl.DisplayNames(l, { type: 'language' }).of(l.split('-')[0]); } catch { return ''; } };
 const ago = (t) => { const s = (Date.now() - t) / 1000; return s < 60 ? 'Just now' : s < 3600 ? `${Math.floor(s / 60)} min ago` : s < 86400 ? `${Math.floor(s / 3600)} h ago` : new Date(t).toLocaleDateString('en', { day: 'numeric', month: 'short' }); };
-const shapeArt = (f) => h('i', { class: `shape s${f}`, 'aria-hidden': 'true' });
 
 export async function editor(entry, versionId, leave) {
-  const [inst, presets, lib] = await Promise.all([instance(entry.id), getPresets(entry.id), getLibrary()]);
+  const [inst, presets, lib] = await Promise.all([instance(entry.id), entry.pkg ? entry.pkg.presets ?? {} : getPresets(entry.id), getLibrary()]);
+  if (entry.pkg) supply(mediaRefs(entry.pkg));
   const { T, manifest } = inst, store = new Store(entry.id, manifest, presets);
   const saved = versionId && versions.all().find((v) => v.id === versionId);
   const opened = saved && store.open(saved.state.doc, `Opened ${saved.name}`) && store.entries[store.index - 1];
@@ -21,7 +24,7 @@ export async function editor(entry, versionId, leave) {
   const pops = [], pop = (...a) => { const p = popover(...a); pops.push(p); return p; };
   const brands = lib.brands.filter((b) => presets.brands?.[b.id]), locales = [SOURCE_LOCALE, ...Object.keys(presets.translations ?? {}).filter((l) => LOCALES[l])];
   const brandValues = (id) => presets.brands?.[id]?.values ?? presets.brands?.[id] ?? {};
-  const home = manifest.posterTime ?? 0;
+  const home = manifest.posterTime ?? 0, ratio = (f) => ratioOf(f, manifest);
   let time = home, playing = false, alive = true, raf = 0, dirty = false, last = 0, glide = null, issues = [], commands = null, ai = false, noAI = false;
 
   /* Stage and playback. The length can change with the values, so it is read from T every time. */
@@ -42,6 +45,8 @@ export async function editor(entry, versionId, leave) {
     if (canvas.width !== T.canvas.width || canvas.height !== T.canvas.height) { canvas.width = T.canvas.width; canvas.height = T.canvas.height; fit(); }
     ctx.clearRect(0, 0, canvas.width, canvas.height); ctx.drawImage(T.canvas, 0, 0); ambient(canvas);
   };
+  // Footage inside a project may need a moment to reach the exact frame, so a still picture is drawn once more when it has.
+  function settleFootage() { if (!T.ready || playing || glide) return; const t = time; T.ready(t).then(() => { if (alive && !playing && t === time) { T.seek(t); blit(); } }).catch(() => {}); }
   const draw = () => { dirty = true; if (!raf) raf = requestAnimationFrame(frame); };
   let marked = 0, synced = 0;
   function frame(now) {
@@ -57,7 +62,7 @@ export async function editor(entry, versionId, leave) {
       dirty = true;
     }
     if (dirty) {
-      dirty = false; time = Math.min(time, T.duration); T.seek(time); blit();
+      dirty = false; time = Math.min(time, T.duration); T.seek(time); blit(); settleFootage();
       if (marked !== T.duration) { marked = T.duration; scrub.max = T.duration; marks.replaceChildren(...sceneTimes.length > 1 ? sceneTimes.map((t) => h('i', { style: `left:${(t / T.duration) * 100}%` })) : []); }
       scrub.value = time; scrub.style.setProperty('--p', `${(time / T.duration) * 100}%`);
       stamp.textContent = `${clock(time)} / ${clock(T.duration)}`; scrub.setAttribute('aria-valuetext', `${time.toFixed(1)} of ${T.duration.toFixed(1)} seconds`);
@@ -135,7 +140,7 @@ export async function editor(entry, versionId, leave) {
         await idle();
         if (stop()) return;
         if (exporting()) return refreshThumbs();
-        bench.T.seek(g.time ?? home);
+        await bench.T.ready?.(g.time ?? home); bench.T.seek(g.time ?? home);
         const c = bench.T.canvas, x = g.thumb.getContext('2d'), k = Math[c.width > c.height ? 'max' : 'min'](256 / c.width, 144 / c.height);
         x.clearRect(0, 0, 256, 144); x.drawImage(c, (256 - c.width * k) / 2, (144 - c.height * k) / 2, c.width * k, c.height * k);
         g.look = look;
@@ -153,8 +158,8 @@ export async function editor(entry, versionId, leave) {
   pop(brandBtn, (p) => [menuItem('Template default', { on: !store.doc.brand, art: dots(), pick: () => { setBrand(''); p.close(); } }),
     ...brands.map((b) => menuItem(b.name, { on: store.doc.brand === b.id, art: dots(b), pick: () => { setBrand(b.id); p.close(); } }))], { label: 'Brand', menu: true });
   pop(langBtn, (p) => [...locales.map((l) => menuItem(languageName(l), { on: store.doc.locale === l, note: l === SOURCE_LOCALE ? null : native(l), pick: () => { setLocale(l); p.close(); } })), h('p', { class: 'pop-note', role: 'none' }, 'Translations are drafts and need a linguist.')], { label: 'Language', menu: true });
-  const shapes = h('div', { class: 'seg', role: 'radiogroup', 'aria-label': 'Format' }, (manifest.formats ?? Object.keys(FORMATS)).map((f) =>
-    h('button', { type: 'button', role: 'radio', data: { f }, 'aria-label': `${FORMATS[f].label} ${ratio(f)}`, title: `${FORMATS[f].label} ${ratio(f)}`, onclick: () => setFormat(f) }, shapeArt(f), h('span', {}, ratio(f)))));
+  const shapes = h('div', { class: 'seg', role: 'radiogroup', 'aria-label': 'Format' }, formatsOf(manifest).map((f) =>
+    h('button', { type: 'button', role: 'radio', data: { f }, 'aria-label': shapeName(f, manifest), title: `${shapeName(f, manifest)}${manifest.reframed?.includes(f) ? '. The whole picture, on a soft backdrop' : ''}`, onclick: () => setFormat(f) }, shapeArt(f, manifest), h('span', {}, ratio(f)))));
   arrows(shapes, (b) => setFormat(b.dataset.f));
 
   function setBrand(id) {
@@ -200,7 +205,7 @@ export async function editor(entry, versionId, leave) {
 
   const bar = h('header', { class: 'bar' },
     h('div', { class: 'left' }, glass(h('div', { class: 'cap round' }, h('a', { href: '#/', class: 'btn only', 'aria-label': 'All templates', title: 'All templates', onclick: (e) => { e.preventDefault(); leave(canvas); } }, icon('back'))), 3), nameBtn),
-    glass(h('div', { class: 'cap choose' }, brandBtn, langBtn, shapes), 3),
+    glass(h('div', { class: 'cap choose' }, brands.length > 0 && brandBtn, locales.length > 1 && langBtn, shapes), 3),
     h('div', { class: 'right' }, checkBtn, glass(h('div', { class: 'cap' }, undoBtn, redoBtn, historyBtn), 3), h('div', { class: 'split' }, exportBtn, moreBtn)));
 
   /* Versions */
@@ -220,22 +225,24 @@ export async function editor(entry, versionId, leave) {
       button(`Duplicate ${v.name}`, { ic: 'copy', kind: 'only quiet', hint: 'Duplicate', onclick: () => { if (keep([{ ...structuredClone(v), id: crypto.randomUUID(), name: `${v.name} copy`, at: Date.now() }, ...versions.all()])) historyPop.refresh(); } }),
       button(`Delete ${v.name}`, { ic: 'trash', kind: 'only quiet', hint: 'Delete', onclick: () => { const before = versions.all(); if (!keep(before.filter((x) => x.id !== v.id))) return; historyPop.refresh(); toast(`Deleted ${v.name}`, { label: 'Undo', run: () => { const now = versions.all(), i = before.findIndex((x) => x.id === v.id); now.splice(Math.min(i, now.length), 0, v); keep(now); historyPop.refresh(); } }); } }));
     const steps = store.entries.map((e, i) => h('li', {}, h('button', { type: 'button', class: `item step ${i >= store.index ? 'undone' : ''}`, 'aria-current': i === store.index - 1 ? 'step' : null, onclick: () => { store.go(i + 1); historyPop.refresh(); } }, h('span', { class: 'grow' }, e.label), h('small', {}, ago(e.at))))).reverse().slice(0, 40);
-    const untouched = !Object.keys(store.doc).some((k) => k.includes(':')) && !store.doc.brand && store.doc.locale === SOURCE_LOCALE && store.doc.format === '16x9';
+    const untouched = store.untouched();
     return [form, list.length ? h('ul', { class: 'versions' }, list.map(row)) : null, h('h4', {}, 'Changes'),
       h('ol', { class: 'steps' }, steps, h('li', {}, h('button', { type: 'button', class: 'item step', 'aria-current': store.index === 0 ? 'step' : null, onclick: () => { store.go(0); historyPop.refresh(); } }, h('span', { class: 'grow' }, `${entry.name} original`), h('small', {}, entry.app)))),
       h('div', { class: 'pop-foot' }, button('Reset to original', { kind: 'text', disabled: untouched, onclick: () => { store.reset(); historyPop.close(); toast('Back to the original', { label: 'Undo', run: () => store.undo() }); } }))].filter(Boolean);
   }
 
   /* The original beside the current version, and where the template came from */
-  let hasFilm = false;
+  const film_ = entry.pkg?.media?.preview?.blob; let hasFilm = !!film_, filmLink = null;
+  const filmSrc = () => (film_ ? filmLink ??= URL.createObjectURL(film_) : filmUrl(entry.id));
   function original(film = false) {
     pause(); glide = null;
-    const src = manifest.source ?? {}, edited = store.doc.format !== '16x9' || store.doc.locale !== SOURCE_LOCALE || !!store.doc.brand || Object.keys(store.doc).some((k) => k.includes(':'));
+    const src = manifest.source ?? {}, edited = !store.untouched();
     const deck = (label, get) => { const c = h('canvas', { width: 960, height: 540, role: 'img', 'aria-label': label }); return { c, x: c.getContext('2d'), get, el: h('figure', {}, c, h('figcaption', {}, label)) }; };
     let bench = null, going = true, t = 0, on = !calm(), video = null, at = performance.now();
     const rebuilt = deck('Original', () => bench?.T), yours = deck(edited ? 'Yours' : 'Template', () => T);
-    const s = sheet('The original', { cls: `original ${edited || hasFilm ? 'wide' : ''}`, onclose: () => { going = false; draw(); refreshThumbs(); } });
-    const subs = (src.substitutions ?? []).map((f) => (typeof f === 'string' ? f : `${f.from} is replaced by ${f.to}. ${f.reason ?? ''}`)), notes = [src.notes ?? []].flat();
+    const s = sheet('The original', { cls: 'original wide', onclose: () => { going = false; draw(); refreshThumbs(); } });
+    const subs = (src.substitutions ?? []).map((f) => (typeof f === 'string' ? f : `${f.from} is replaced by ${f.to}. ${f.reason ?? ''}`)), notes = [src.notes?.length ? src.notes : (entry.pkg?.report?.issues ?? []).map((i) => i.message)].flat();
+    let layers = null; const story = h('div', {});
     const pair = (k, v) => v && v.length ? [h('dt', {}, k), h('dd', {}, Array.isArray(v) ? v.map((n) => h('p', {}, n)) : v)] : [];
     const row = h('div', { class: 'decks' }), about = h('small', {});
 
@@ -249,7 +256,7 @@ export async function editor(entry, versionId, leave) {
     function show(next) {
       film = next && hasFilm;
       if (film && !video) {
-        video = h('video', { muted: true, playsInline: true, preload: 'auto', disableRemotePlayback: true, 'aria-label': 'Original video', src: filmUrl(entry.id) });
+        video = h('video', { muted: true, playsInline: true, preload: 'auto', disableRemotePlayback: true, 'aria-label': 'Original video', src: filmSrc() });
         video.muted = true;
         video.addEventListener('error', () => { if (!going) return; hasFilm = false; pick.remove(); show(false); about.textContent = 'The original video could not be played here, so this is the rebuilt one.'; });
       }
@@ -284,15 +291,17 @@ export async function editor(entry, versionId, leave) {
         from.seek(Math.min(t, from.duration)); d.x.clearRect(0, 0, w, hh); d.x.drawImage(from.canvas, 0, 0, w, hh);
       }
       seek.max = length(); seek.value = t; seek.style.setProperty('--p', `${(t / length()) * 100}%`);
-      spot.textContent = `${clock(t)} / ${clock(length())}`; seek.setAttribute('aria-valuetext', `${t.toFixed(1)} of ${length().toFixed(1)} seconds`);
+      layers?.time(t); spot.textContent = `${clock(t)} / ${clock(length())}`; seek.setAttribute('aria-valuetext', `${t.toFixed(1)} of ${length().toFixed(1)} seconds`);
     }
 
-    s.body.append(...[hasFilm && pick, row, hasFilm && h('div', { class: 'reel' }, run, h('div', { class: 'track' }, seek), spot), h('p', { class: 'file' }, about),
+    s.body.append(...[hasFilm && pick, row, hasFilm && h('div', { class: 'reel' }, run, h('div', { class: 'track' }, seek), spot), h('p', { class: 'file' }, about), story,
       h('dl', {}, pair('Made in', src.app ?? entry.app), pair('File', src.file), pair('Fonts', (src.fonts ?? []).join(', ')), pair('Font changes', subs), pair('Differences', notes), src.credit && [h('dt', {}, 'Source'), h('dd', {}, src.creditUrl ? h('a', { href: src.creditUrl, target: '_blank', rel: 'noopener noreferrer' }, src.credit) : src.credit)])].filter(Boolean));
+    const tell = (what) => { if (!what || !going) return; layers = pipelineView(what, manifest, manifest.duration, (x) => { hold(false); t = x; row.scrollIntoView({ block: 'nearest', behavior: calm() ? 'auto' : 'smooth' }); }); story.replaceChildren(layers.el); };
+    if (entry.pkg) { tell(entry.pkg); story.append(h('div', { class: 'actions' }, button('Change what can be edited', { ic: 'sliders', onclick: () => { s.close(); location.hash = `#/import/${entry.id}`; } }))); } else builtIn(entry.id, manifest).then(tell);
     if (!on) t = home;
     show(film); hold(on);
     refreshThumbs.cancel(); ++thumbTurn;
-    instance(entry.id, 'bench').then(async (b) => { await b.T.apply({}); if (going && alive) bench = b; }).catch((e) => { if (going && !film) row.replaceWith(h('p', { class: 'lead' }, e.message)); });
+    instance(entry.id, 'bench').then(async (b) => { await b.T.apply({}, { format: store.start.format }); if (going && alive) bench = b; }).catch((e) => { if (going && !film) row.replaceWith(h('p', { class: 'lead' }, e.message)); });
     requestAnimationFrame(tick);
   }
 
@@ -306,9 +315,11 @@ export async function editor(entry, versionId, leave) {
   function busy(job) { working = job; promptForm.classList.toggle('busy', !!job); send.type = job ? 'button' : 'submit'; swap(send, job ? 'x' : 'up', job ? 'Cancel request' : 'Make the change'); }
   function cancel() { if (!working) return; working.abort(); busy(null); suggest(); }
   function suggest() {
-    let list = []; try { list = commands?.suggestions?.(manifest) ?? []; } catch { /* no suggestions */ }
-    talk.replaceChildren(h('div', { class: 'chips' }, [list[0], ...list.slice(1).filter((t) => !/bigger|price|music/i.test(t))].filter(Boolean).slice(0, 4).map((t) => h('button', { type: 'button', class: 'idea', onclick: () => { ask.value = t; request(t); } }, t))));
+    let list = []; try { list = commands?.suggestions?.(known) ?? []; } catch { /* no suggestions */ }
+    talk.replaceChildren(h('div', { class: 'chips' }, [list[0], ...list.slice(1).filter((t) => !/bigger|price|music/i.test(t) && (locales.length > 1 || !/translate/i.test(t)) && !(/vertical/i.test(t) && store.start.format === '9x16'))].filter(Boolean).slice(0, 4).map((t) => h('button', { type: 'button', class: 'idea', onclick: () => { ask.value = t; request(t); } }, t))));
   }
+  // Requests know the shared shapes. A project's own shape is asked for by name.
+  const known = { ...manifest, formats: formatsOf(manifest).filter((f) => f !== 'original') };
   const loadCommands = async () => (commands ??= await import('../engine/commands.js').catch(() => null));
   async function request(text) {
     text = text.trim(); if (!text || working?.text === text) return;
@@ -316,17 +327,18 @@ export async function editor(entry, versionId, leave) {
     const plain = text.toLowerCase().replace(/[.!]+$/, '').replace(/^please | please$/g, '');
     if (/^(undo|redo)( that| it| this| the last (change|one))?$/.test(plain)) return rewind(plain.slice(0, 4));
     if (/^(reset|start over|start again|undo everything|undo all|reset (everything|all|it all))$/.test(plain)) { ask.value = ''; reply(store.reset() ? 'Everything is back to the original.' : 'It already matches the original.'); return; }
+    if (formatsOf(manifest).includes('original') && /^(make it |go back to |use |change (it )?to |switch to )?(the |its )?(original|own) (shape|format|size)$/.test(plain)) { take({ format: 'original', reply: 'It is back in its original shape.' }, text, { ...store.doc }); return; }
     const job = Object.assign(new AbortController(), { text }), asked = { ...store.doc }, { format, locale } = asked, focus = fields.active ?? undefined;
     busy(job);
     const slow = setTimeout(() => { talk.replaceChildren(h('p', { class: 'working' }, 'Working on it. You can keep editing.')); say('Working on it'); }, 400);
     try {
       let r = null;
-      if (ai) r = await fetch(new URL('api/interpret', ROOT), { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ prompt: text, templateId: entry.id, values: store.values(asked), format, locale, focus }), signal: AbortSignal.any([job.signal, AbortSignal.timeout(45000)]) }).then((x) => (x.ok ? x.json() : null)).catch(() => null);
+      if (ai && !entry.pkg) r = await fetch(new URL('api/interpret', ROOT), { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ prompt: text, templateId: entry.id, values: store.values(asked), format, locale, focus }), signal: AbortSignal.any([job.signal, AbortSignal.timeout(45000)]) }).then((x) => (x.ok ? x.json() : null)).catch(() => null);
       if (!r && !job.signal.aborted) {
         await loadCommands();
         if (working !== job) return;
         if (!commands) { reply('Requests are not available right now. The fields on the side still work.'); return; }
-        r = commands.interpret(text, { manifest, values: store.values(asked), format, locale, focus, library: lib, presets });
+        r = commands.interpret(text, { manifest: known, values: store.values(asked), format, locale, focus, library: lib, presets });
       }
       clearTimeout(slow);
       if (alive && working === job) take(r, text, asked);
@@ -339,10 +351,11 @@ export async function editor(entry, versionId, leave) {
   // `asked` is the document as it was when the request was sent. Anything edited since then is left alone.
   function take(r, text, asked) {
     if (r.action === 'undo' || r.action === 'redo') return rewind(r.action);
+    if (r.locale && !locales.includes(r.locale)) { reply(`This project has no ${languageName(r.locale)} wording. Type it into the fields and it will show in the video.`); return; }
     const patch = {}, skipped = [];
     if (r.brand !== undefined && r.brand !== asked.brand && (r.brand === '' || presets.brands?.[r.brand])) Object.assign(patch, store.brandPatch(r.brand));
     if (r.locale && r.locale !== asked.locale && locales.includes(r.locale)) patch.locale = r.locale;
-    if (r.format && r.format !== asked.format && FORMATS[r.format]) patch.format = r.format;
+    if (r.format && r.format !== asked.format && formatsOf(manifest).includes(r.format)) patch.format = r.format;
     const next = { ...asked, ...patch };
     // Brand and language values come from the presets underneath, so only real edits are stored.
     const given = r.brand || r.locale ? [brandValues(next.brand), presets.translations?.[next.locale], presets.brandTranslations?.[next.brand]?.[next.locale]].filter(Boolean) : [];
@@ -415,12 +428,12 @@ export async function editor(entry, versionId, leave) {
     if (!s) return toast('This template has no picture to replace.');
     try { const v = await takeImage(f); store.commit({ [store.keyFor(s)]: v }, { label: describe(store, s, v) }); fields.reveal(s.id); goTo(timeOf(s)); } catch (err) { toast(err.message); }
   });
-  Promise.all([loadCommands(), getHealth()]).then(([, x]) => { ai = !!x.ai; noAI = !ai; hasFilm = !!x.originals?.includes(entry.id); if (hasFilm) nameBtn.title = 'Watch the original'; if (alive && !working && !$('.reply', talk)) suggest(); });
+  Promise.all([loadCommands(), getHealth()]).then(([, x]) => { ai = !!x.ai; noAI = !ai; hasFilm ||= !!x.originals?.includes(entry.id); if (hasFilm) nameBtn.title = 'Watch the original'; if (alive && !working && !$('.reply', talk)) suggest(); });
 
   // Export then works even if the connection is lost later.
   idle().then(() => import('../engine/export.js')).catch(() => {});
   sync(); showChecks(); await update();
   time = Math.min(time, T.duration); T.seek(time); blit();
   if (opened) requestAnimationFrame(() => alive && sayOpened(opened));
-  return { el, title: entry.name, canvas, rest() { pause(); cancel(); }, destroy() { alive = false; pause(); cancel(); audio.removeAttribute('src'); cancelAnimationFrame(raf); off.abort(); sizer.disconnect(); refreshIssues.cancel(); refreshThumbs.cancel(); fields.destroy(); pops.forEach((p) => p.remove()); } };
+  return { el, title: entry.name, canvas, rest() { pause(); cancel(); }, destroy() { alive = false; if (filmLink) URL.revokeObjectURL(filmLink); pause(); cancel(); audio.removeAttribute('src'); cancelAnimationFrame(raf); off.abort(); sizer.disconnect(); refreshIssues.cancel(); refreshThumbs.cancel(); fields.destroy(); pops.forEach((p) => p.remove()); } };
 }

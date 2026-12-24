@@ -1,0 +1,25 @@
+<!doctype html><meta charset="utf-8"><title>Imported video</title><style>html,body{margin:0;background:transparent;overflow:hidden}canvas{display:block;width:100vw;height:100vh;object-fit:contain}</style>
+<canvas></canvas>
+<script type="module">
+import { createTemplate, expose, FORMATS, loadFonts, loadImage } from '../../engine/core.js';
+import { loadImport } from '../../import/library.js';
+import { installFonts } from '../../import/fonts.js';
+import { createScene, drawScene } from '../../render/scene.js';
+
+expose((async () => {
+  const pkg = await loadImport(new URLSearchParams(location.search).get('id')), { manifest } = pkg;
+  await Promise.all([installFonts(pkg.fonts, document.fonts), loadFonts([...new Set(['Lato', ...Object.values(pkg.fonts ?? {}).map((f) => f.use)])])]);
+  const scene = createScene(pkg), sizes = Object.fromEntries(manifest.formats.map((id) => [id, id === manifest.native ? manifest.size : FORMATS[id] ?? manifest.size]));
+  await scene.warm();
+  const template = await createTemplate({
+    manifest, sizes,
+    picture: (slot, value) => (!value || value === slot.default || String(value).startsWith('media:') ? null : loadImage(new URL(value, location.href).href)),
+    prepare: (env) => { scene.set(env.values, env.images); },
+    prepareFrame: (t) => scene.ready(t),
+    draw: (ctx, t, env) => drawScene(ctx, t, { scene, w: env.w, h: env.h }),
+    check: (env) => scene.check(env),
+  });
+  template.scene = scene;
+  return template;
+})());
+</script>

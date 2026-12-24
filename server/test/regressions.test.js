@@ -15,13 +15,13 @@ const open = [];
 const folder = (t) => { const d = fs.realpathSync(fs.mkdtempSync(path.join(os.tmpdir(), 'restage-test-'))); t.after(async () => { for (const app of open.splice(0)) await app.close(); fs.rmSync(d, { recursive: true, force: true, maxRetries: 8, retryDelay: 200 }); }); return d; };
 const until = async (get, ms = 8000) => { for (const end = Date.now() + ms; ;) { const v = await get(); if (v) return v; if (Date.now() > end) throw new Error('Timed out'); await wait(50); } };
 
-// A stand-in for the browser. It answers setup calls and then goes quiet, or never answers at all.
+// A stand-in for the browser. It answers setup calls and then goes quiet, or never answers at all. Like the real one, it ends when its pipe closes.
 function quietBrowser(dir, mode) {
   const file = path.join(dir, `browser-${mode}.mjs`);
   fs.writeFileSync(file, `#!${process.execPath}
 import fs from 'node:fs'; fs.writeFileSync(${JSON.stringify(path.join(dir, 'browser.pid'))}, String(process.pid)); setInterval(() => {}, 1000);
-if (${mode === 'half'}) { let held = ''; fs.createReadStream(null, { fd: 3 }).on('data', (d) => { held += d; const all = held.split('\\0'); held = all.pop();
-  for (const m of all.map((x) => JSON.parse(x))) if (!['Runtime.evaluate', 'Target.disposeBrowserContext', 'Browser.close'].includes(m.method)) fs.writeSync(4, JSON.stringify({ id: m.id, result: { browserContextId: 'c', targetId: 't', sessionId: 's' } }) + '\\0'); }); }
+let held = ''; fs.createReadStream(null, { fd: 3 }).on('error', () => process.exit()).on('end', () => process.exit()).on('data', (d) => { if (${mode !== 'half'}) return; held += d; const all = held.split('\\0'); held = all.pop();
+  for (const m of all.map((x) => JSON.parse(x))) if (!['Runtime.evaluate', 'Target.disposeBrowserContext', 'Browser.close'].includes(m.method)) fs.writeSync(4, JSON.stringify({ id: m.id, result: { browserContextId: 'c', targetId: 't', sessionId: 's' } }) + '\\0'); });
 `, { mode: 0o755 });
   return file;
 }

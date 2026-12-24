@@ -12,6 +12,7 @@ import { fileURLToPath, pathToFileURL } from 'node:url';
 
 export const LIMIT = 25e6;
 const LIST = '.forbidden-words';
+const SAMPLES = new Set(['event-promo.aep', 'event-promo.zip', 'product-launch.prproj', 'product-launch.zip', 'name-title.mogrt'].map((f) => `samples/${f}`));
 const SOURCE_EXT = /\.(aep|aepx|aet|prproj|prtl|mogrt|psd|psb|ai|indd|zip|rar|7z|cfa|pek|xlsx?|docx?)$/i;
 const REFERENCE = /(^|\/)(ref|reference|original)[^/]*\.(mp4|mov|m4v|webm|avi|mkv|gif)$/i;
 const VIDEO = /\.(mp4|mov|m4v|webm|avi|mkv)$/i;
@@ -74,6 +75,7 @@ export function scanBuffer(name, buf, { words, allow }) {
   });
   if (!EMAIL_OK.test(name)) for (const m of text.matchAll(EMAIL)) {
     if (/\.(png|jpe?g|webp|svg|gif|m?js|css)$/i.test(m[0])) continue;
+    if (/@example\.(com|org|net)$/i.test(m[0])) continue;
     if (binary && !/\.(com|org|net|io|co|in|dev|uk|de)$/i.test(m[0])) continue;
     add('email', where(m.index)); break;
   }
@@ -81,9 +83,10 @@ export function scanBuffer(name, buf, { words, allow }) {
   for (const [label, re] of SECRETS) { const m = [...text.matchAll(re)][0]; if (m) add('secret', `${label}, ${where(m.index)}`); }
   if (buf.length > LIMIT) add('size', `${(buf.length / 1e6).toFixed(1)} MB, limit ${LIMIT / 1e6}`);
   const head = buf.subarray(0, 12).toString('latin1');
-  if (SOURCE_EXT.test(name) || head.startsWith('RIFX') || head.startsWith('PK\x03\x04') || head.startsWith('8BPS')) add('source file', 'project, archive or office file');
+  const sample = SAMPLES.has(name);
+  if (!sample && (SOURCE_EXT.test(name) || head.startsWith('RIFX') || head.startsWith('PK\x03\x04') || head.startsWith('8BPS'))) add('source file', 'project, archive or office file');
   if (REFERENCE.test(name)) add('source file', 'looks like a reference video');
-  if (head.startsWith('\x1f\x8b')) add('source file', 'compressed project');
+  if (!sample && head.startsWith('\x1f\x8b')) add('source file', 'compressed project');
   return out;
 }
 

@@ -37,6 +37,13 @@ const PATHS = {
   music: '<path d="M9 17.5V6.5l10-2v11"/><circle cx="6.7" cy="17.5" r="2.3"/><circle cx="16.7" cy="15.5" r="2.3"/>',
   compare: '<rect x="4" y="6" width="16" height="12" rx="3"/><path d="M12 3.5v17"/>',
   sliders: '<path d="M4.5 8h8m5 0h2M4.5 16h2m5 0h8"/><circle cx="15" cy="8" r="2.3"/><circle cx="9" cy="16" r="2.3"/>',
+  file: '<path d="M7 4h6.5L18 8.5V18a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2Z"/><path d="M13 4.2V9h4.8"/>',
+  folder: '<path d="M4 8a2 2 0 0 1 2-2h3.2l2 2H18a2 2 0 0 1 2 2v6.5a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2Z"/>',
+  project: '<rect x="4" y="5.5" width="16" height="13" rx="3"/><path d="M8.5 5.5v13M15.5 5.5v13M4 12h16"/>',
+  layers: '<path d="m12 4 8 4.2-8 4.2-8-4.2Z"/><path d="m4.6 12.2 7.4 3.9 7.4-3.9M4.6 16l7.4 3.9 7.4-3.9"/>',
+  type: '<path d="M5.5 7.5V5.5h13v2M12 5.5v13M9.5 18.5h5"/>',
+  arrow: '<path d="M4.5 12h14m0 0-5-5m5 5-5 5"/>',
+  drop: '<path d="M12 4s6 6.1 6 10a6 6 0 0 1-12 0c0-3.9 6-10 6-10Z"/>',
   image: '<rect x="4" y="5" width="16" height="14" rx="3"/><circle cx="9" cy="10" r="1.5"/><path d="m5 17 4.5-4 3 2.5 3-3 4 4"/>',
 };
 export const icon = (name) => {

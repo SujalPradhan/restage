@@ -2,7 +2,8 @@ import { h } from './dom.js';
 
 export const ROOT = new URL('../', import.meta.url);
 export const LIBRARY = new URL('library/', ROOT);
-export const templateUrl = (id) => new URL(`templates/${id}/template.html`, ROOT);
+export const isImport = (id) => /^import-[\w-]+$/.test(id);
+export const templateUrl = (id) => new URL(isImport(id) ? `templates/imported/template.html?id=${id}` : `templates/${id}/template.html`, ROOT);
 
 const pool = new Map();
 const TIMEOUT = 20000;
@@ -25,10 +26,10 @@ export async function release(id, role) {
 }
 
 async function start(id) {
-  const url = templateUrl(id);
+  const url = templateUrl(id), limit = isImport(id) ? 60000 : TIMEOUT;
   const frame = h('iframe', { class: 'offstage', tabIndex: -1, title: '', 'aria-hidden': 'true', src: url.href });
   let timer;
-  const late = new Promise((_, no) => { timer = setTimeout(() => no(new Error('The template took too long to load.')), TIMEOUT); });
+  const late = new Promise((_, no) => { timer = setTimeout(() => no(new Error('The template took too long to load.')), limit); });
   try {
     document.body.append(frame);
     await Promise.race([new Promise((ok) => frame.addEventListener('load', ok, { once: true })), late]);
@@ -38,6 +39,9 @@ async function start(id) {
     return { id, url, frame, T, manifest: T.manifest };
   } catch (e) { frame.remove(); throw e; } finally { clearTimeout(timer); }
 }
+
+// Lets go of every copy of a template, so the next one starts from what is stored now.
+export const forget = (id) => Promise.all(['main', 'bench'].map((role) => release(id, role)));
 
 const cache = new Map();
 export function getJSON(url, fallback) {

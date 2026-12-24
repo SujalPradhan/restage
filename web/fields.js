@@ -30,15 +30,17 @@ getLibrary().then((lib) => {
   for (const x of [...lib.products, ...lib.scenes, ...lib.audio]) names.set(x.src, x);
   for (const b of lib.brands) { names.set(b.logo, { label: `${b.name} logo`, thumb: b.logo }); names.set(b.logoLight, { label: `${b.name} logo, light`, thumb: b.logoLight, light: true }); }
 });
-export const mediaName = (v) => (!v ? 'None' : uploadOf(v)?.name ?? names.get(fromLibrary(v))?.label ?? (v.startsWith('upload:') ? 'Missing upload' : decodeURIComponent(v.split('/').pop()).replace(/\.\w+$/, '')));
+export const mediaName = (v) => (!v ? 'None' : uploadOf(v)?.name ?? names.get(fromLibrary(v))?.label ?? (v.startsWith('upload:') ? 'Missing upload' : v.startsWith('media:') ? 'Missing file' : decodeURIComponent(v.split('/').pop()).replace(/\.\w+$/, '')));
 
+// A number as it is read: fewer decimals the larger it is.
+export const measure = (slot, v) => { const n = Number(v), size = Math.abs(n); return `${Number(n.toFixed(size < 10 ? 2 : size < 100 ? 1 : 0))}${slot.unit ?? ''}`; };
 export function describe(store, slot, value) {
   const group = store.manifest.groups.find((g) => g.id === slot.group)?.label ?? '';
   const name = !group || slot.label.toLowerCase().includes(group.toLowerCase()) || store.manifest.slots.filter((s) => s.label === slot.label).length < 2 ? slot.label : `${group} ${slot.label.toLowerCase()}`;
   if (value === undefined) return name;
   if (slot.toggle) return `${name}: ${value ? 'on' : 'off'}`;
   if (slot.type === 'text') return value ? `${name}: ${value.length > 34 ? `${value.slice(0, 32).trimEnd()}…` : value}` : `${name}: empty`;
-  if (slot.type === 'number') return `${name}: ${value}${slot.unit ?? ''}`;
+  if (slot.type === 'number') return `${name}: ${measure(slot, value)}`;
   return `${name}: ${slot.type === 'color' ? value : mediaName(value)}`;
 }
 
@@ -61,7 +63,8 @@ export class Fields {
     this.el = h('div', { class: 'groups' }, this.lost, this.draft, this.groups.map((g) => this.group(g)));
     this.el.addEventListener('focusin', (e) => { const id = e.target.closest('[data-slot]')?.dataset.slot; if (id && !this.silent) ctx.jump(ctx.store.slots.get(id)); });
     const home = ctx.store.manifest.posterTime ?? 0, far = (g) => Math.abs((g.time ?? 1e9) - home);
-    this.open(this.groups.reduce((a, g) => (far(g) < far(a) ? g : a)).id);
+    if (this.groups.length) this.open(this.groups.reduce((a, g) => (far(g) < far(a) ? g : a)).id);
+    else this.el.append(h('p', { class: 'notice' }, 'Nothing in this composition can be edited. Its shape can still be changed and it can be exported.'));
     this.sync();
   }
   destroy() { this.pops.forEach((p) => p.remove()); }
@@ -96,6 +99,7 @@ export class Fields {
   reveal(slotId, { focus = false } = {}) {
     const slot = this.ctx.store.slots.get(slotId);
     const g = this.groups.find((x) => x.slots.includes(slot)) ?? this.groups[0];
+    if (!g) return;
     this.open(g.id);
     const row = this.rows.get(slot?.for && this.rows.has(slot.for) && !this.rows.get(slotId) ? slot.for : slotId)?.el;
     if (!row) return;
@@ -150,7 +154,7 @@ export class Fields {
   slider(slot, id) {
     const out = h('output', { htmlFor: id });
     const el = h('input', { type: 'range', id, min: slot.min ?? 0, max: slot.max ?? 100, step: slot.step ?? 1, 'aria-label': slot.label, oninput: () => this.set(slot, Number(el.value), true) });
-    return { el: [el, out], sync: () => { const v = Number(this.ctx.store.value(slot.id)); el.value = v; el.style.setProperty('--p', `${((v - el.min) / (el.max - el.min || 1)) * 100}%`); out.textContent = `${v}${slot.unit ?? ''}`; el.setAttribute('aria-valuetext', out.textContent); } };
+    return { el: [el, out], sync: () => { const v = Number(this.ctx.store.value(slot.id)); el.value = v; el.style.setProperty('--p', `${((v - el.min) / (el.max - el.min || 1)) * 100}%`); out.textContent = measure(slot, v); el.setAttribute('aria-valuetext', out.textContent); } };
   }
   number(slot, id) { const s = this.slider(slot, id); return { el: h('span', { class: 'size wide' }, s.el), sync: s.sync }; }
   toggle(slot, id) {
@@ -158,7 +162,7 @@ export class Fields {
     return { el, sync: () => { el.checked = Number(this.ctx.store.value(slot.id)) > 0; } };
   }
   locked(slot) {
-    const v = slot.default, show = slot.type === 'color' ? h('i', { class: 'chip', style: `--c:${v}` }) : h('span', {}, ['image', 'audio'].includes(slot.type) ? mediaName(v) : `${v}${slot.unit ?? ''}`);
+    const v = slot.default, show = slot.type === 'color' ? h('i', { class: 'chip', style: `--c:${v}` }) : h('span', {}, ['image', 'audio'].includes(slot.type) ? mediaName(v) : slot.type === 'number' ? measure(slot, v) : v);
     return { el: h('span', { class: 'fixed' }, show, icon('lock')), labels: false, sync() {} };
   }
   media(slot, id) {
@@ -199,7 +203,7 @@ export class Fields {
       if (v === shown) return; shown = v;
       if (sound) art.replaceChildren(icon(v ? 'music' : 'mute'));
       else {
-        const lib = names.get(fromLibrary(v)), src = v && (lib?.thumb ? new URL(lib.thumb, LIBRARY).href : new URL(urlOf(v), templateUrl).href);
+        const lib = names.get(fromLibrary(v)), at = v && (uploadOf(v)?.kind ?? 'image') === 'image' && urlOf(v), src = lib?.thumb ? new URL(lib.thumb, LIBRARY).href : at && new URL(at, templateUrl).href;
         art.classList.toggle('on-dark', /light/i.test(String(v)));
         art.replaceChildren(src ? h('img', { src, alt: '' }) : icon('image'));
       }

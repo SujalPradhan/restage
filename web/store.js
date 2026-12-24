@@ -1,4 +1,4 @@
-import { FORMATS } from '../engine/core.js';
+import { formatsOf } from './shapes.js';
 
 const read = (k, d) => { try { return JSON.parse(localStorage.getItem(k)) ?? d; } catch { return d; } };
 const write = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); return true; } catch { return false; } };
@@ -26,11 +26,18 @@ export async function addUpload(blob, name) {
   try { const d = await db(); d.transaction('uploads', 'readwrite').objectStore('uploads').put({ blob, name }, id); } catch { /* as above */ }
   return ref;
 }
-export const uploadOf = (v) => uploads.get(v);
-export const urlOf = (v) => (typeof v === 'string' && v.startsWith('upload:') ? uploads.get(v)?.url ?? '' : v);
+export const uploadOf = (v) => uploads.get(v) ?? supplied.get(v);
+export const urlOf = (v) => (typeof v === 'string' && v.startsWith('upload:') ? uploads.get(v)?.url ?? '' : supplied.get(v)?.url ?? (String(v).startsWith('media:') ? '' : v));
+
+/* Pictures and sound that came with an uploaded project, under the names its fields use. One project at a time. */
+const supplied = new Map();
+export function supply(media) {
+  for (const m of supplied.values()) URL.revokeObjectURL(m.url);
+  supplied.clear();
+  for (const [ref, { blob, name }] of Object.entries(media)) supplied.set(ref, { url: URL.createObjectURL(blob), name: String(name ?? ''), kind: blob.type.split('/')[0] });
+}
 
 export const SOURCE_LOCALE = 'en-US';
-const START = { brand: '', locale: SOURCE_LOCALE, format: '16x9' };
 const isSource = (l) => l.startsWith('en');
 const isMap = (v) => !!v && typeof v === 'object' && !Array.isArray(v);
 export const isLogo = (slot) => slot.type === 'image' && /logo/i.test(slot.id);
@@ -40,7 +47,7 @@ export const isLogo = (slot) => slot.type === 'image' && /logo/i.test(slot.id);
 export class Store extends EventTarget {
   constructor(id, manifest, presets) {
     super();
-    Object.assign(this, { id, manifest, presets, slots: new Map(manifest.slots.map((s) => [s.id, s])) });
+    Object.assign(this, { id, manifest, presets, start: { brand: '', locale: SOURCE_LOCALE, format: formatsOf(manifest)[0] }, slots: new Map(manifest.slots.map((s) => [s.id, s])) });
     this.load(read(`restage.draft.${id}`, null));
   }
   load(saved) {
@@ -52,10 +59,10 @@ export class Store extends EventTarget {
   }
   // Keeps what this template can use. Stored data may be old or damaged.
   tidy(doc) {
-    const out = { ...START }; if (!isMap(doc)) return out;
+    const out = { ...this.start }; if (!isMap(doc)) return out;
     if (Object.hasOwn(this.presets.brands ?? {}, doc.brand)) out.brand = doc.brand;
     if (Object.hasOwn(this.presets.translations ?? {}, doc.locale)) out.locale = doc.locale;
-    if ((this.manifest.formats ?? Object.keys(FORMATS)).includes(doc.format)) out.format = doc.format;
+    if (formatsOf(this.manifest).includes(doc.format)) out.format = doc.format;
     for (const [k, v] of Object.entries(doc)) {
       const slot = this.slots.get(/^(?:e|t:[\w-]+):(.+)$/.exec(k)?.[1]);
       if (slot && !slot.locked && (slot.type === 'number' ? Number.isFinite(v) : typeof v === 'string')) out[k] = v;
@@ -88,8 +95,10 @@ export class Store extends EventTarget {
   }
   value(id, doc) { const s = this.slots.get(id); return s && this.resolve(s, doc).value; }
   values(doc = this.doc) { return Object.fromEntries(this.manifest.slots.map((s) => [s.id, this.resolve(s, doc).value])); }
-  // Values as the template takes them, with uploads turned into URLs.
-  input(doc = this.doc) { return Object.fromEntries(Object.entries(this.values(doc)).map(([k, v]) => [k, urlOf(v)])); }
+  // Values as the template takes them, with uploads turned into URLs. A project's own media keeps its name, which the template knows.
+  input(doc = this.doc) { return Object.fromEntries(Object.entries(this.values(doc)).map(([k, v]) => [k, String(v).startsWith('media:') ? v : urlOf(v)])); }
+  // True when nothing differs from the template as it came.
+  untouched() { return !Object.keys(this.doc).some((k) => k.includes(':')) && Object.entries(this.start).every(([k, v]) => this.doc[k] === v); }
   untranslated(doc = this.doc) { return this.manifest.slots.filter((s) => this.resolve(s, doc).from === 'untranslated'); }
 
   commit(next, { label, source = 'form', merge = null } = {}) {
@@ -129,7 +138,7 @@ export class Store extends EventTarget {
     for (const s of this.slots.values()) if ((s.type === 'color' || isLogo(s)) && this.doc[`e:${s.id}`] !== undefined && (!p || s.id in p)) patch[`e:${s.id}`] = undefined;
     return patch;
   }
-  reset() { return this.commit({ ...Object.fromEntries(Object.keys(this.doc).map((k) => [k, undefined])), ...START }, { label: 'Reset to the original template', source: 'reset' }); }
+  reset() { return this.commit({ ...Object.fromEntries(Object.keys(this.doc).map((k) => [k, undefined])), ...this.start }, { label: 'Reset to the original template', source: 'reset' }); }
 }
 
 export const versions = {

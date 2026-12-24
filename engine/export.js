@@ -158,6 +158,7 @@ async function encodeVideo(template, config, { frames, audio, onProgress, signal
     for (let i = 0; i < frames; i++) {
       stopIf(signal);
       if (error) throw error;
+      await template.ready?.(i * time.delta / time.timescale);
       template.seek(i * time.delta / time.timescale);
       if (source.width !== width || source.height !== height) throw fail('CHANGED', 'The format changed during export. Try again.');
       ctx.fillStyle = '#000'; ctx.fillRect(0, 0, width, height);
