@@ -53,6 +53,7 @@ export const SAMPLES = [
   { file: 'event-promo.zip', name: 'Event promo', app: 'After Effects', art: 'layers' },
   { file: 'product-launch.zip', name: 'Product launch', app: 'Premiere Pro', art: 'project' },
   { file: 'name-title.mogrt', name: 'Name title', app: 'Motion graphics template', art: 'sliders' },
+  { file: 'lottie-logo.zip', name: 'Lottie logo', app: 'After Effects, by Airbnb', art: 'layers', original: 'lottie-logo.mp4', by: 'Airbnb', close: true, from: 'https://github.com/airbnb/lottie-ios' },
 ];
 export const sampleUrl = (s) => new URL(`../samples/${s.file}`, import.meta.url);
 export const hasSample = (s) => fetch(sampleUrl(s), { method: 'HEAD' }).then((r) => r.ok).catch(() => false);
@@ -60,7 +61,7 @@ export async function takeSample(s) {
   const r = await fetch(sampleUrl(s)); if (!r.ok) throw new Error('The sample could not be loaded. Check the connection and try again.');
   return [{ name: s.file, path: s.file, blob: await r.blob() }];
 }
-// A picture of the sample open in the Adobe app, when there is one.
-const shotUrl = (s) => new URL(`../samples/adobe/${s.file.replace(/\.\w+$/, '')}.jpg`, import.meta.url);
-export const adobeShot = (s) => fetch(shotUrl(s)).then((r) => (r.ok ? r.blob() : null)).catch(() => null);
+// The sample as its designer made it: their own video, or a picture of it open in the Adobe app, when there is one.
+const originalUrl = (s) => new URL(s.original ? `../samples/${s.original}` : `../samples/adobe/${s.file.replace(/\.\w+$/, '')}.jpg`, import.meta.url);
+export const originalOf = (s) => fetch(originalUrl(s)).then((r) => (r.ok ? r.blob() : null)).catch(() => null);
 export const inspect = async (id, pkg) => (await index()).inspectStage(id, pkg);

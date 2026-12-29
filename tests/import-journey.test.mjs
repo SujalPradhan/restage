@@ -140,6 +140,6 @@ describe('when it does not go to plan', () => {
     for (const f of [bad, cut]) { await page.upload(chooser, f); await stage('failed'); const said = await text('.sorry'); assert.match(said, /did not open/); assert.ok(said.length > 80); assert.doesNotMatch(said, /undefined|TypeError|\[object/); await shot(`30-${path.basename(f)}`); }
     await page.upload(chooser, sample('name-title.mogrt')); await stage('result'); clean();
   });
-  test('each sample on the page opens with one click', async () => { for (const s of [/^Event promo/, /^Product launch/, /^Name title/]) { await fresh(); await page.click(button(s), { timeout: 15_000 }); await stage('result'); assert.doesNotMatch(await text('.tabs'), /Files\s*\d/, 'a sample asks for files'); clean(); } });
+  test('each sample on the page opens with one click', async () => { for (const s of [/^Event promo/, /^Product launch/, /^Name title/, /^Lottie logo/]) { await fresh(); await page.click(button(s), { timeout: 15_000 }); await stage('result'); assert.doesNotMatch(await text('.tabs'), /Files\s*\d/, 'a sample asks for files'); clean(); } });
   test('an address of an upload that is gone', async () => { await fresh(); await page.goto('about:blank'); await page.goto(url('web/#/import/import-00000000-0000-4000-8000-000000000000')); await page.find(button('Choose a file')); assert.match(await text('.toast'), /no longer/); clean(); });
 });

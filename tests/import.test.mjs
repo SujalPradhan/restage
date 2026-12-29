@@ -183,6 +183,10 @@ describe('files made to do harm', () => {
   test('names that are also JavaScript words', async () => { for (const n of ['__proto__', 'constructor', 'toString']) { const { pkg } = await good([bytes('a.prproj', premiere((s) => s.replaceAll('<Name>Scene 1</Name>', `<Name>${n}</Name>`).replaceAll('headphones.png', n)))]); assert.ok(pkg.report.comps.some((c) => c.name === n), n); same(values(pkg, 'text').slice(0, 1), ['HEAR THE QUIET']); } });
 });
 
+test('the Lottie project opens on the scene its authors published a video of', async () => {
+  const { pkg } = await good([sample('lottie-logo.zip')]), main = pkg.scene.comps[pkg.scene.main]; assert.equal(main.name, 'LottieLogo1'); assert.deepEqual([main.width, main.height], [375, 667]); assert.ok(Math.abs(main.duration - 5.97) < 0.02);
+});
+
 // Unpacks a sample completely and looks for traces of the computer it was made on.
 const TRACES = /(?:\/|\\)Users(?:\/|\\)|\/home\/[a-z]|\/private\/|\/var\/folders|\/tmp\/|\/Volumes\/|[A-Z]:\\(?!\\*(?:event-promo|product-launch)\\)/i;
 function traces(name, b, depth = 0) {
@@ -191,7 +195,8 @@ function traces(name, b, depth = 0) {
   const s = b.toString('latin1'), found = TRACES.exec(s) ?? TRACES.exec(s.replaceAll('\0', '')); if (found) out.push(`${name}: ${found.input.slice(Math.max(0, found.index - 20), found.index + 60)}`); return out;
 }
 test('the samples hold no path or name from the computer they were made on', () => {
-  const list = fs.readdirSync(SAMPLES).filter((n) => /\.(aep|prproj|mogrt|zip)$/.test(n)); same(list, ['event-promo.aep', 'event-promo.zip', 'product-launch.prproj', 'product-launch.zip', 'name-title.mogrt']);
+  // The Lottie project is kept exactly as its authors published it.
+  const list = fs.readdirSync(SAMPLES).filter((n) => /\.(aep|prproj|mogrt|zip)$/.test(n) && n !== 'lottie-logo.zip'); same(list, ['event-promo.aep', 'event-promo.zip', 'product-launch.prproj', 'product-launch.zip', 'name-title.mogrt']);
   for (const n of list) assert.deepEqual(traces(n, read(n)), [], n); assert.ok(list.reduce((s, n) => s + fs.statSync(at(n)).size, 0) < 5e6);
   const bad = ['C:', 'Users', 'pat', 'x.aep'].join('\\'); for (const b of [Buffer.from(bad), Buffer.from(bad, 'utf16le'), zlib.gzipSync(bad), zip([['a/b.aep', bad]])]) assert.equal(traces('x', b).length, 1, 'the check itself misses a path');
 });

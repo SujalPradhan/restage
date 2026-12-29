@@ -79,6 +79,20 @@ describe('the original beside the browser', () => {
   });
 });
 
+describe('a real project beside its own video', () => {
+  const moment = async (t) => { await page.eval((t) => { const s = document.querySelector('.versus .scrub'); s.value = t; s.dispatchEvent(new Event('input', { bubbles: true })); }, t); await sleep(500); };
+  // Both sides on one small grid: how far apart they are, at this moment or against another picture.
+  const ours = () => canvasBytes(page, "document.querySelector('.pair canvas')", 188, 334), theirs = () => canvasBytes(page, "(() => { const v = document.querySelector('.original video'), c = document.createElement('canvas'); c.width = 375; c.height = 667; c.getContext('2d').drawImage(v, 0, 0, 375, 667); return c; })()", 188, 334);
+  test('both sides show the same picture all the way through, and going back keeps nothing', async () => {
+    await upload(sample('name-title.mogrt')); await reach('open'); await page.click(B('Skip to the result')); await reach('result'); await page.click(B('Compare')); await page.click(B('See a real example')); await page.waitFor("document.querySelector('.original video')?.readyState >= 2", { timeout: 15_000 });
+    assert.match(await text('.versus'), /Airbnb's own video/); const pics = [];
+    for (const t of [1.5, 2.4, 3.2, 5]) { await moment(t); const a = await ours(), b = await theirs(); pics.push([a, b]); assert.ok(distance(a, b) < 6, `at ${t} s they differ by ${distance(a, b)}`); }
+    assert.ok(distance(pics[0][0], pics[3][1]) > distance(pics[3][0], pics[3][1]) * 1.5, 'the check cannot tell two moments apart');
+    await shot('real'); await page.click(B('Back to your project')); await page.waitFor("document.querySelector('.versus h2')?.textContent === 'Compare with the original'"); assert.equal(await page.eval(() => document.querySelectorAll('iframe').length), 1); await page.press('Escape');
+    await page.goto('about:blank'); await page.goto(url('web/')); await page.waitFor("document.querySelectorAll('.mine li').length > 0"); assert.deepEqual(await page.eval(() => [...document.querySelectorAll('.mine li')].map((x) => /Lottie/.test(x.innerText))), [false]); clean();
+  });
+});
+
 describe('the guided tour', () => {
   const stop = (n) => page.waitFor((x) => { const c = document.querySelector('.coach'); return c && !c.hidden && c.querySelector('.stage-no').textContent.startsWith(`${x} of`) && !c.querySelector('.primary').disabled; }, { args: [n], timeout: 25_000, what: `stop ${n} of the tour` });
   const coach = (css) => page.click({ css: `.coach ${css}` });
@@ -102,10 +116,10 @@ describe('the guided tour', () => {
     await small.waitFor("/Numbrae/.test(document.querySelector('.reply')?.innerText ?? '') && [...document.querySelectorAll('.editor textarea, .editor input')].some((e) => e.value === 'WINTER LIGHTS')", { timeout: 15_000, what: 'both typed changes' });
     assert.deepEqual(small.problems().filter((m) => !/samples\/adobe\//.test(m)), []); await small.close();
   });
-  test('opens Compare over the page, stays in reach there, and speaks at one and a half times the speed', async () => {
+  test('opens the real example over the page, stays in reach there, and speaks at one and a half times the speed', async () => {
     await fresh(); await page.goto(url('web/')); await page.eval(() => { const A = Audio; window.voices = []; window.Audio = function () { const a = new A(); voices.push(a); return a; }; }); await page.click(B('Take the tour'));
     for (let n = 1; n <= 11; n++) { await stop(n); await coach('.primary'); }
-    await stop(12); assert.equal(await page.eval(() => voices[0].playbackRate), 1.5); assert.equal(await page.eval(() => document.querySelectorAll('dialog.versus[open] .coach:popover-open').length), 1); await shot('tour-compare');
+    await stop(12); assert.equal(await page.eval(() => voices[0].playbackRate), 1.5); assert.equal(await page.eval(() => document.querySelectorAll('dialog.versus[open] .coach:popover-open').length), 1); assert.match(await text('.versus h2'), /Lottie logo by Airbnb/); await page.waitFor("Number(document.querySelector('.versus .scrub').value) > 2", { timeout: 8000, what: 'the slider to move by itself' }); await shot('tour-compare');
     await coach('.primary'); await stop(13); assert.equal(await page.eval(() => document.querySelectorAll('dialog').length), 0);
     await coach('[aria-label=Back]'); await stop(12); await page.press('Escape'); await page.waitFor("!document.querySelector('dialog') && document.querySelector('body > .coach')"); await coach('[aria-label=Back]'); await stop(11);
     await coach('.primary'); await stop(12); await coach('[aria-label="End the tour"]'); assert.equal(await page.eval(() => document.querySelectorAll('.coach, .tour-ring').length), 0); await page.click(B('Close')); await page.waitFor("!document.querySelector('dialog')"); clean();

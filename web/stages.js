@@ -16,7 +16,7 @@ const IDS = Object.keys(STAGES), KINDS = { text: 'type', image: 'image', color: 
 const MOST = 200;
 
 // What the guided tour can reach on the import page.
-export const live = { view: null, sample: null, review: null, compare: null };
+export const live = { view: null, sample: null, review: null, example: null };
 
 const list = (rows, row, cls) => (rows.length ? h('ul', { class: `found ${cls}` }, rows.slice(0, MOST).map((r, i) => { const li = row(r, i); li.style.setProperty('--n', Math.min(i, 14)); return li; }), rows.length > MOST && h('li', { class: 'found-more' }, `And ${(rows.length - MOST).toLocaleString('en')} more`)) : null);
 const nothing = (text) => h('p', { class: 'found-none' }, text);

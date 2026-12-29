@@ -1,4 +1,4 @@
-import { h, $, $$, icon, say } from './dom.js';
+import { h, $, $$, calm, icon, say } from './dom.js';
 import { button, clearLayers } from './ui.js';
 import { glass } from './glass.js';
 import { live } from './stages.js';
@@ -31,6 +31,12 @@ async function type(css, text, alive, over) {
   for (let i = 1; i <= text.length; i++) { if (over()) return; if (!alive()) i = text.length; set.call(e, text.slice(0, i)); e.dispatchEvent(new Event('input', { bubbles: true })); if (alive()) await wait(55); }
   e.dispatchEvent(new Event('change', { bubbles: true }));
 }
+// Moves through the video, so both sides are seen moving together.
+async function sweep(css, ms, alive) {
+  const e = seen(css); if (!e) return; const from = performance.now(), end = Number(e.max), at = (t) => { e.value = t; e.dispatchEvent(new Event('input', { bubbles: true })); };
+  if (!calm()) for (let k = 0; k < 1 && alive() && e.isConnected; k = (performance.now() - from) / ms) { at(k * end); await wait(50); }
+  if (e.isConnected) at(end);
+}
 const STOPS = [
   { point: '.bring .slot', ready: async () => { if (document.body.dataset.view !== 'gallery') go('#/'); await until(() => seen('.bring .slot')); }, text: 'This is Restage. It turns After Effects and Premiere projects into videos anyone can edit. It starts here, with Upload your own.' },
   { point: '.importer .dropper', ready: upload, text: 'Click here to choose a project from your computer, or drop one anywhere on the page. It is read in this browser, so nothing is uploaded.' },
@@ -43,7 +49,7 @@ const STOPS = [
   { point: '.inspect', ready: stage('fonts'), text: 'Step six. Each font in the project is matched, and any swap is listed.' },
   { point: '.inspect', ready: stage('preview'), hold: 6200, text: 'Now watch it being rebuilt in the browser, one layer at a time, from the back to the front.' },
   { point: '.importer .panel', ready: result, text: 'That is the conversion. This list is everything you can edit. Untick anything that should stay as the designer made it.' },
-  { point: '.versus .pair', clear: true, ready: async (alive) => { await result(); if (alive()) live.compare?.(); }, text: 'This is Compare. It puts a screenshot from After Effects next to our version. This example shows what to capture: the same moment, with the layers in view.' },
+  { point: '.versus .pair', clear: true, ready: async (alive) => { await result(); if (alive()) await live.example?.(alive)?.catch?.(() => {}); }, act: (alive) => sweep('.versus .scrub', 6000, alive), text: 'Does it match? This is a real After Effects project from Airbnb. One side is their own video, the other is ours, at the same moment.' },
   { point: FIELD, clear: true, ready: inEditor, act: (alive, over) => type(FIELD, 'WINTER LIGHTS', alive, over), text: 'Now the easy part. Change the title, and the video updates as you type.' },
   { point: '.editor .prompt', clear: true, ready: inEditor, act: async (alive, over) => { await type('.prompt input', 'Rebrand it for Numbrae and make it vertical', alive, over); if (alive()) await wait(300); if (!over()) seen('.prompt')?.requestSubmit(); }, text: 'Or just say what you want. One sentence gives it a new brand and a new shape.' },
   { point: '.editor .split', clear: true, ready: inEditor, text: 'Press Export, and the finished video is made right here, ready to download. That is the whole journey. Now try it with your own project.' },

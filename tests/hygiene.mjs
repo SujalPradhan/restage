@@ -12,7 +12,7 @@ import { fileURLToPath, pathToFileURL } from 'node:url';
 
 export const LIMIT = 25e6;
 const LIST = '.forbidden-words';
-const SAMPLES = new Set(['event-promo.aep', 'event-promo.zip', 'product-launch.prproj', 'product-launch.zip', 'name-title.mogrt'].map((f) => `samples/${f}`));
+const SAMPLES = new Set(['event-promo.aep', 'event-promo.zip', 'product-launch.prproj', 'product-launch.zip', 'name-title.mogrt', 'lottie-logo.zip'].map((f) => `samples/${f}`));
 const SOURCE_EXT = /\.(aep|aepx|aet|prproj|prtl|mogrt|psd|psb|ai|indd|zip|rar|7z|cfa|pek|xlsx?|docx?)$/i;
 const REFERENCE = /(^|\/)(ref|reference|original)[^/]*\.(mp4|mov|m4v|webm|avi|mkv|gif)$/i;
 const VIDEO = /\.(mp4|mov|m4v|webm|avi|mkv)$/i;

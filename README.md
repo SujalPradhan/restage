@@ -14,7 +14,7 @@ Drop in a project, see what was read from it, change the words, images or colour
 
 - **Open your own project**: `.aep`, `.aet`, `.prproj` or `.mogrt`, alone, with its media, or as a `.zip` or folder. What can be edited, what is missing and what will look different is listed.
 - **Watch the conversion** in seven steps, from the file to its layers, fields and fonts, and then the picture rebuilt one layer at a time. Pause at any step, go back, or skip to the result.
-- **Compare with the original**: put a screenshot or video from the Adobe app beside the browser's version, at the same moment.
+- **Compare with the original**: put a screenshot or video from the Adobe app beside the browser's version, at the same moment. **See a real example** shows a project Airbnb published, next to their own video of it.
 - **Three finished templates** to start from, one from each kind of source file.
 - **Edit by form or by typing** a request such as `change the headline to Summer Sale` or `make it German and vertical`.
 - **Reuse one template** across brands, eight languages (including Arabic, Japanese and Hindi) and three shapes: 16:9, 1:1 and 9:16.
@@ -42,7 +42,7 @@ After Effects and Premiere projects only link to their media. Add the pictures, 
 
 What does not carry over exactly: third-party plug-ins, puppet pins, 3D models, and some noise, light and particle effects, which are drawn as look-alikes. Fonts that are not supplied or installed are swapped for a close match. The notes beside each upload list what applies to it.
 
-The files under *Try one of ours* are in `samples/`, and each can be downloaded from the upload page.
+The files under *Try one of these* are in `samples/`, and each can be downloaded from the upload page.
 
 ## Run it locally
 
