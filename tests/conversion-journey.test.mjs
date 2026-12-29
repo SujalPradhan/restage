@@ -17,7 +17,7 @@ before(async () => {
   site = await serve(); browser = await launch({ args: STEADY }); page = await browser.page({ width: 1440, height: 810 });
 });
 after(async () => { await browser?.close(); await site?.close(); });
-const clean = () => { assert.deepEqual(page.problems(), []); assert.deepEqual(site.outside, []); assert.deepEqual(site.missing.filter((m) => !/samples\/adobe\//.test(m)), []); };
+const clean = () => { assert.deepEqual(page.problems().filter((m) => !/samples\/adobe\//.test(m)), []); assert.deepEqual(site.outside, []); assert.deepEqual(site.missing.filter((m) => !/samples\/adobe\//.test(m)), []); };
 const at = () => page.eval(() => document.querySelector('.inspect')?.dataset.step ?? document.body.dataset.stage);
 const reach = (s) => page.waitFor((x) => (document.querySelector('.inspect')?.dataset.step ?? document.body.dataset.stage) === x, { args: [s], timeout: 20_000, what: `the stage ${s}` });
 const fresh = async () => { page.reset(); site.missing.length = 0; await page.goto('about:blank'); await page.goto(url('web/')); await page.eval(async () => { localStorage.clear(); await new Promise((ok) => { const r = indexedDB.deleteDatabase('restage-imports'); r.onsuccess = r.onerror = r.onblocked = ok; }); }); await page.goto('about:blank'); };
@@ -69,8 +69,11 @@ describe('the stages of an import', () => {
 describe('the original beside the browser', () => {
   test('a picture can be added, enlarged and is remembered, and a wrong file is refused', async () => {
     await upload(sample('event-promo.zip')); await reach('open'); await page.click(B('Skip to the result')); await reach('result'); await page.click(B('Compare')); await page.find(B('Add the original'));
+    const example = await text('.original'); for (const l of truth.scene.comps[truth.scene.main].layers) assert.ok(example.includes(l.name), `${l.name} is not in the example`);
+    assert.match(example, /Your After Effects screenshot goes here/); assert.match(await text('.pair figcaption'), /Example, not a screenshot/); assert.match(await text('.versus-how'), /go to 0:05/);
+    await page.eval(() => { const t = document.querySelector('.versus .scrub'); t.value = 2; t.dispatchEvent(new Event('input', { bubbles: true })); }); assert.match(await text('.versus-how'), /go to 0:02/); assert.match(await text('.example-view'), /0:02/);
     const pick = { css: 'dialog input[type=file]' }, bad = path.join(TMP, 'not-a-picture.png'); fs.writeFileSync(bad, 'hello'); await page.upload(pick, bad); await page.waitFor("/could not be shown/.test(document.querySelector('.versus-note').textContent)"); fs.rmSync(bad);
-    await page.upload(pick, path.join(SHOTS, 'rebuilt.png')); await page.waitFor("document.querySelector('.original img')?.naturalWidth > 0"); await page.click(B('Enlarge the original')); assert.ok(await page.eval(() => document.querySelector('.original').getBoundingClientRect().width > 800)); await page.click(B('Side by side')); await shot('compare');
+    await page.upload(pick, path.join(SHOTS, 'rebuilt.png')); await page.waitFor("document.querySelector('.original img')?.naturalWidth > 0"); assert.doesNotMatch(await text('.versus'), /Example, not a screenshot|take a screenshot/); await page.click(B('Enlarge the original')); assert.ok(await page.eval(() => document.querySelector('.original').getBoundingClientRect().width > 800)); await page.click(B('Side by side')); await shot('compare');
     await page.press('Escape'); await page.waitFor("!document.querySelector('dialog')"); await page.click(B('Compare')); await page.waitFor("document.querySelector('.original img')?.naturalWidth > 0"); await page.press('Escape');
     page.reset();
   });
@@ -97,7 +100,15 @@ describe('the guided tour', () => {
     assert.ok(await small.eval(() => { const a = document.querySelector('.gallery > .bar').firstElementChild.getBoundingClientRect(), b = document.querySelector('.gallery > .bar .right').getBoundingClientRect(); return a.right <= b.left && b.right <= innerWidth; }), 'the header overlaps');
     await small.click(B('Take the tour')); for (let n = 1; n <= 14; n++) { await at(n); await small.click({ css: '.coach .primary' }); } await at(15);
     await small.waitFor("/Numbrae/.test(document.querySelector('.reply')?.innerText ?? '') && [...document.querySelectorAll('.editor textarea, .editor input')].some((e) => e.value === 'WINTER LIGHTS')", { timeout: 15_000, what: 'both typed changes' });
-    assert.deepEqual(small.problems(), []); await small.close();
+    assert.deepEqual(small.problems().filter((m) => !/samples\/adobe\//.test(m)), []); await small.close();
+  });
+  test('opens Compare over the page, stays in reach there, and speaks at one and a half times the speed', async () => {
+    await fresh(); await page.goto(url('web/')); await page.eval(() => { const A = Audio; window.voices = []; window.Audio = function () { const a = new A(); voices.push(a); return a; }; }); await page.click(B('Take the tour'));
+    for (let n = 1; n <= 11; n++) { await stop(n); await coach('.primary'); }
+    await stop(12); assert.equal(await page.eval(() => voices[0].playbackRate), 1.5); assert.equal(await page.eval(() => document.querySelectorAll('dialog.versus[open] .coach:popover-open').length), 1); await shot('tour-compare');
+    await coach('.primary'); await stop(13); assert.equal(await page.eval(() => document.querySelectorAll('dialog').length), 0);
+    await coach('[aria-label=Back]'); await stop(12); await page.press('Escape'); await page.waitFor("!document.querySelector('dialog') && document.querySelector('body > .coach')"); await coach('[aria-label=Back]'); await stop(11);
+    await coach('.primary'); await stop(12); await coach('[aria-label="End the tour"]'); assert.equal(await page.eval(() => document.querySelectorAll('.coach, .tour-ring').length), 0); await page.click(B('Close')); await page.waitFor("!document.querySelector('dialog')"); clean();
   });
   test('leaves one copy of the sample behind, however often it runs', async () => {
     for (let k = 0; k < 2; k++) { await page.goto('about:blank'); await page.goto(url('web/#/tour')); for (let n = 1; n <= 11; n++) { await stop(n); await coach('.primary'); } await stop(12); await sleep(300); }

@@ -362,11 +362,11 @@ export async function importer(ctx) {
       openBtn.disabled = true;
       try { if (pending) await apply({}); else await line_; if (dirty) { await forget(pkg.id); dirty = false; } if (alive) ctx.go(`#/${pkg.id}`, canvas); } catch (e) { openBtn.disabled = false; sorry(e); }
     } });
-    title(pkg.name); live.review = (step) => review(T, step); live.id = pkg.id;
+    title(pkg.name); live.review = (step) => review(T, step); live.id = pkg.id; live.compare = () => { hold(); compare(pkg, T, reference); };
     put('result', h('header', { class: 'bar' },
       h('div', { class: 'left' }, back(), h('div', { class: 'title' }, h('strong', {}, pkg.name), h('small', {}, `${pkg.app === 'MOGRT' ? 'Motion graphics template (MOGRT)' : pkg.app}, ${T.canvas.width} x ${T.canvas.height}`))),
       comps.length > 1 || others.length ? glass(h('div', { class: 'cap choose' }, compBtn), 3) : h('span', {}),
-      h('div', { class: 'right' }, button('Compare', { ic: 'compare', kind: 'again vs', hint: 'Compare with the original', onclick: () => { hold(); compare(pkg, T, reference); } }), button('Another file', { ic: 'upload', kind: 'again', onclick: start }), openBtn)),
+      h('div', { class: 'right' }, button('Compare', { ic: 'compare', kind: 'again vs', hint: 'Compare with the original', onclick: () => live.compare() }), button('Another file', { ic: 'upload', kind: 'again', onclick: start }), openBtn)),
       h('div', { class: 'work' }, screen.wrap, transport, glass(h('div', { class: 'strip-box' }, line.el), 6), drawer),
       glass(h('aside', { class: 'panel', 'aria-label': 'About this project' }, tabs, body), 9));
     screen.watch(); pick(tab);
@@ -376,7 +376,7 @@ export async function importer(ctx) {
     if (byKeyboard()) openBtn.focus({ preventScroll: true });
   }
 
-  function halt() { job?.abort(); job = null; view?.destroy(); view = live.view = null; live.review = live.sample = null; show?.stop(); show = null; }
+  function halt() { job?.abort(); job = null; view?.destroy(); view = live.view = null; live.review = live.sample = live.compare = null; show?.stop(); show = null; }
   dropAnywhere('Drop it anywhere', (files) => (show ? show.take(files) : begin(files)), off.signal);
   on(document, 'keydown', (e) => { if (e.key !== ' ' || !show || $('dialog[open]') || $(':popover-open') || e.target.closest('input:not([type=range]),button,a,[role=treeitem]')) return; e.preventDefault(); show.toggle(); });
   on(document, 'visibilitychange', () => { if (document.hidden) show?.hold(); });

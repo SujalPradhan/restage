@@ -6,7 +6,7 @@ Drop in a project, see what was read from it, change the words, images or colour
 
 **[Open the live version](https://sujalpradhan.github.io/restage/)** (use a current Chrome or Edge)
 
-**[Take the two minute tour](https://sujalpradhan.github.io/restage/web/#/tour)**, which runs the app for you, or [watch the video](https://sujalpradhan.github.io/restage/docs/walkthrough.mp4).
+**[Take the guided tour](https://sujalpradhan.github.io/restage/web/#/tour)**, which runs the app for you, or [watch the video](https://sujalpradhan.github.io/restage/docs/walkthrough.mp4).
 
 ![Editing a template in Restage](docs/editor.jpg)
 
